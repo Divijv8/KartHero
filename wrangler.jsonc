@@ -1,0 +1,7 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "karthero",
+  "compatibility_date": "2025-10-01",
+  // Step 1 is static only. The Worker and RaceRoom Durable Object arrive in step 2.
+  "assets": { "directory": "./public" }
+}

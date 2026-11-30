@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>KartHero</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏎️</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three.js" } }</script>
+</head>
+<body>
+  <canvas id="view"></canvas>
+
+  <div id="hud" hidden>
+    <div class="times">
+      <div class="lap">Lap <b id="lap">–</b></div>
+      <div class="time" id="time">0:00.00</div>
+      <div class="sub">Last <span id="last">–</span></div>
+      <div class="sub">Best <span id="best">–</span></div>
+    </div>
+    <div id="place"><b id="rank">1</b><sup id="rankSuffix">st</sup> <span id="rankOf"></span></div>
+    <div id="itemBox"><div id="item"></div><div id="itemName"></div></div>
+    <canvas id="map"></canvas>
+    <div class="speed"><b id="speed">0</b><span>km/h</span></div>
+    <div id="notice" role="status"></div>
+    <div id="warning" hidden>🚀 Rocket <b id="warningText"></b></div>
+    <div class="keys">Arrows / WASD drive · Space use item · Q look back · R reset · M mute · Esc menu</div>
+  </div>
+  <button id="mute" hidden aria-label="Toggle sound">🔊</button>
+
+  <div id="touch" hidden>
+    <button id="reset" aria-label="Reset kart">↺</button>
+    <div class="pad left"><button data-key="left" aria-label="Steer left">◀</button><button data-key="right" aria-label="Steer right">▶</button></div>
+    <div class="pad right">
+      <button data-key="brake" aria-label="Brake">■</button>
+      <button id="itemTouch" class="big" data-key="use" aria-label="Use item"></button>
+    </div>
+  </div>
+
+  <aside id="tuning" hidden></aside>
+
+  <div id="results" class="panel" hidden>
+    <h2 id="resultTitle"></h2>
+    <table>
+      <thead><tr><th></th><th>Driver</th><th>Kart</th><th>Time</th><th>Hits</th></tr></thead>
+      <tbody id="resultRows"></tbody>
+    </table>
+    <p id="resultBest"></p>
+    <div class="pick"><button id="again" class="main">Race again</button><button id="menu" class="alt">Menu</button></div>
+  </div>
+
+  <div id="start">
+    <header><h1>KartHero</h1><p id="startText">Loading…</p></header>
+    <div id="choices" hidden>
+      <section>
+        <h3>Map</h3>
+        <div class="cards" id="tracks" role="group" aria-label="Map"></div>
+      </section>
+      <section>
+        <h3>Kart <span id="kartBlurb"></span></h3>
+        <div class="cards" id="karts" role="group" aria-label="Kart"></div>
+      </section>
+      <div class="pick" role="group" aria-label="Mode">
+        <button class="alt" data-mode="easy" aria-pressed="false">Easy</button>
+        <button class="alt" data-mode="smart" aria-pressed="true">Hard</button>
+        <button class="alt" data-mode="free" aria-pressed="false">Free drive</button>
+        <button id="go" class="main">Drive</button>
+      </div>
+      <p class="help" hidden>Grab the floating supply pods and press <b>Space</b> to use what you get. Orange arrows boost you.</p>
+      <p class="help touchHelp" hidden>You accelerate automatically. Grab supply pods and tap the round button to use them.</p>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
