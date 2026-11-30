@@ -1,11 +1,13 @@
 // Draws a kart from the physics state, plus sparks, smoke, skid marks and wind streaks.
 import * as THREE from 'three';
-import { rise } from './shared/kart.js';
+import { overheated, rise } from './shared/kart.js';
+import { createFlag } from './flags.js';
 
 const flameMaterial = (color, opacity) =>
   new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
 
-export function createKartView(model) {
+/** flag: see flags.js. color: the cloth behind a custom flag. */
+export function createKartView(model, flag, color) {
   const root = new THREE.Group(); // position, heading and the slope of the road
   root.rotation.order = 'YXZ';
   const tilt = new THREE.Group(); // lean, squat and spin
@@ -27,8 +29,13 @@ export function createKartView(model) {
     return flame;
   });
 
+  const banner = createFlag(flag, color);
+  banner.root.position.set(...model.userData.flagAt);
+  tilt.add(banner.root);
+
   let slide = 0;
   let spin = 0;
+  let wheelspin = 0; // extra turning of the back wheels
   let lastSpeed = 0;
   let squat = 0;
   let roll = 0;
@@ -37,8 +44,10 @@ export function createKartView(model) {
   let lean = 0;
   return {
     root,
+    setFlag: banner.set,
     update(kart, x, y, z, yaw, dt) {
       clock += dt;
+      banner.update(kart, dt);
       root.position.set(x, y + 0.05, z);
       const ease = 1 - Math.exp(-10 * dt);
       const fx = Math.sin(yaw);
@@ -52,17 +61,19 @@ export function createKartView(model) {
       slide += (-kart.steer * 0.09 * Math.min(1, Math.abs(kart.speed) / 20) - slide) * ease;
       const accel = dt > 0 ? (kart.speed - lastSpeed) / dt : 0;
       lastSpeed = kart.speed;
-      squat += (Math.max(-0.08, Math.min(0.08, -accel * 0.002)) - squat) * ease;
+      const sink = kart.burning ? -0.05 : 0; // the back digs in
+      squat += (sink + Math.max(-0.08, Math.min(0.08, -accel * 0.002)) - squat) * ease;
       roll += (kart.yawRate * Math.abs(kart.speed) * -0.0016 - roll) * ease;
       // Spinning out: two full turns, easing to a stop.
       const spinning = kart.fall > 0 ? kart.fall * 3 : kart.spin > 0 ? (kart.spin / kart.spinTotal) ** 2 * Math.PI * 4 : 0;
       tilt.rotation.set(squat, slide + spinning, roll);
       const speed = Math.abs(kart.speed);
-      const buzz = kart.air ? 0 : kart.offroad ? Math.min(1, speed / 10) * 0.08 : Math.min(1, speed / 40) * 0.008;
+      const buzz = kart.burning ? 0.035 : kart.air ? 0 : kart.offroad ? Math.min(1, speed / 10) * 0.08 : Math.min(1, speed / 40) * 0.008;
       tilt.position.y = Math.random() * buzz;
       spin += (kart.speed / model.userData.wheelRadius) * dt;
+      if (kart.burning || kart.launch > 0) wheelspin += dt * 70;
       wheels.forEach((w, i) => {
-        w.rotation.x = spin;
+        w.rotation.x = spin + (i < 2 ? wheelspin : 0);
         if (i > 1) w.rotation.y = -kart.steer * 0.45;
       });
       if (driver) {
@@ -107,7 +118,7 @@ export function nameTag(name, color) {
 export const createTrail = () => ({ carry: 0, lastSkid: null });
 
 const SPARKS = 420;
-const PUFFS = 220;
+const PUFFS = 520;
 const SKIDS = 700;
 
 /** Shared pools, each drawn in a single call. */
@@ -166,7 +177,7 @@ export function createParticles(scene, camera) {
 
   function skidMarks(kart, wheels, trail) {
     const { lastSkid } = trail;
-    const on = !kart.air && (kart.skidding || kart.spin > 0) && !kart.offroad && Math.abs(kart.speed) > 5;
+    const on = !kart.air && (kart.skidding || kart.spin > 0) && !kart.offroad && (kart.burning || Math.abs(kart.speed) > 5);
     if (!on || !lastSkid) {
       trail.lastSkid = on ? wheels : null;
       return;
@@ -200,7 +211,20 @@ export function createParticles(scene, camera) {
       trail.carry += dt * 60;
       for (; trail.carry >= 1; trail.carry--) {
         for (const w of wheels) {
-          if ((kart.skidding || kart.spin > 0) && Math.random() < 0.4) {
+          if (kart.burning || kart.launch > 0) {
+            // Thick smoke pouring off the back tyres; dark once they overheat.
+            const shade = kart.offroad ? dust : overheated(kart) ? '#5c5a58' : '#f4f4f0';
+            // Out to the sides more than back, so it frames the kart instead of hiding it.
+            const side = w === wheels[0] ? -1 : 1;
+            const out = side * (2.5 + Math.random() * 3);
+            const back = 0.4 + Math.random() * 1.6;
+            if (Math.random() < (kart.burning ? 0.6 : 0.25)) {
+              puff(w.x + Math.cos(yaw) * side * 0.35, w.y, w.z - Math.sin(yaw) * side * 0.35,
+                Math.cos(yaw) * out - Math.sin(yaw) * back, -Math.sin(yaw) * out - Math.cos(yaw) * back,
+                0.8 + Math.random() * 0.8, 0.6 + Math.random() * 0.35, shade);
+            }
+            if (overheated(kart) && Math.random() < 0.35) spark(w.x, w.y + 0.2, w.z, jitter(5), 2 + Math.random() * 3, jitter(5), 0.07, 0.35, '#ff8a2a');
+          } else if ((kart.skidding || kart.spin > 0) && Math.random() < 0.4) {
             puff(w.x, w.y, w.z, jitter(2), jitter(2), 0.8, 0.5, '#e9e9e4');
           }
           if (kart.offroad && speed > 4) {

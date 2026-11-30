@@ -1,5 +1,6 @@
 // Everything drawn over the 3D view: position, laps, item, minimap, messages and results.
 import { KARTS } from './shared/karts.js';
+import { BURNOUT, overheated } from './shared/kart.js';
 import { ITEMS, rocketWarning } from './shared/items.js';
 import { standings } from './shared/race.js';
 
@@ -64,6 +65,14 @@ export function createHud() {
       set('rankSuffix', ordinal(me.rank).replace(/\d+/, ''));
       set('rankOf', `/ ${race.racers.length}`);
       set('speed', Math.round(Math.abs(kart.speed) * 3));
+      const charging = kart.burnout > 0;
+      $('burnout').hidden = !charging;
+      if (charging) {
+        const ready = kart.burnout >= BURNOUT.ready;
+        $('burnoutBar').style.width = `${Math.min(1, kart.burnout / BURNOUT.hot) * 100}%`;
+        $('burnout').className = overheated(kart) ? 'hot' : ready ? 'ready' : '';
+        set('burnoutText', overheated(kart) ? 'Too hot!' : ready ? 'Release to launch!' : 'Burnout');
+      }
       showItem(me.rolling > 0 ? names[Math.floor(performance.now() / 80) % names.length] : (me.item ?? ''));
       $('itemBox').classList.toggle('ready', Boolean(me.item));
       $('itemTouch').classList.toggle('ready', Boolean(me.item));

@@ -23,8 +23,9 @@
     <canvas id="map"></canvas>
     <div class="speed"><b id="speed">0</b><span>km/h</span></div>
     <div id="notice" role="status"></div>
+    <div id="burnout" hidden><span id="burnoutText"></span><div><i id="burnoutBar"></i></div></div>
     <div id="warning" hidden>🚀 Rocket <b id="warningText"></b></div>
-    <div class="keys">Arrows / WASD drive · Space use item · Q look back · R reset · M mute · Esc menu</div>
+    <div class="keys">Arrows / WASD drive · Space use item · Q look back · Shift or X handbrake · R reset · M mute · Esc menu</div>
   </div>
   <button id="mute" hidden aria-label="Toggle sound">🔊</button>
 
@@ -32,7 +33,7 @@
     <button id="reset" aria-label="Reset kart">↺</button>
     <div class="pad left"><button data-key="left" aria-label="Steer left">◀</button><button data-key="right" aria-label="Steer right">▶</button></div>
     <div class="pad right">
-      <button data-key="brake" aria-label="Brake">■</button>
+      <div class="stack"><button data-key="handbrake" class="small" aria-label="Handbrake and burnout">BURN</button><button data-key="brake" aria-label="Brake">■</button></div>
       <button id="itemTouch" class="big" data-key="use" aria-label="Use item"></button>
     </div>
   </div>
@@ -60,14 +61,20 @@
         <h3>Kart <span id="kartBlurb"></span></h3>
         <div class="cards" id="karts" role="group" aria-label="Kart"></div>
       </section>
+      <section class="flagRow">
+        <h3>Flag</h3>
+        <div id="flags" role="group" aria-label="Flag">
+          <input id="flagText" maxlength="24" placeholder="Yours" aria-label="Your own letter, number or emoji for the flag" autocomplete="off" spellcheck="false">
+        </div>
+      </section>
       <div class="pick" role="group" aria-label="Mode">
         <button class="alt" data-mode="easy" aria-pressed="false">Easy</button>
         <button class="alt" data-mode="smart" aria-pressed="true">Hard</button>
         <button class="alt" data-mode="free" aria-pressed="false">Free drive</button>
         <button id="go" class="main">Drive</button>
       </div>
-      <p class="help" hidden>Grab the floating supply pods and press <b>Space</b> to use what you get. Orange arrows boost you.</p>
-      <p class="help touchHelp" hidden>You accelerate automatically. Grab supply pods and tap the round button to use them.</p>
+      <p class="help" hidden>Grab the floating supply pods and press <b>Space</b> to use what you get. Hold <b>Shift</b> or <b>X</b> and accelerate while standing for a burnout; let go to launch.</p>
+      <p class="help touchHelp" hidden>You accelerate automatically. Grab supply pods and tap the round button to use them. Hold BURN for a burnout, then let go to launch.</p>
     </div>
   </div>
 

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { buildTrack, poseAt, safeSpeed } from './shared/track.js';
 import { TRACKS } from './shared/tracks.js';
-import { STEP, TUNING, resetKart, rise } from './shared/kart.js';
+import { STEP, TUNING, overheated, resetKart, rise } from './shared/kart.js';
 import { KARTS, statBars } from './shared/karts.js';
 import { PULSE_RADIUS } from './shared/items.js';
 import { createRace, stepRace } from './shared/race.js';
@@ -11,6 +11,7 @@ import { THEMES } from './themes.js';
 import { buildWorld, disposeWorld } from './world.js';
 import { buildKartModel } from './kartModel.js';
 import { createKartView, createParticles, createTrail, createWind, nameTag } from './kartView.js';
+import { MASCOTS, drawFlag, firstCharacters, isFlag } from './flags.js';
 import { createItemView } from './itemView.js';
 import { createHud, drawThumb, formatTime } from './hud.js';
 import { createSound } from './sound.js';
@@ -20,11 +21,11 @@ const $ = (id) => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const RIVALS = [
-  { name: 'Pip', type: 'zipper', paint: '#1f8a5b', trim: '#f4f1e8', suit: '#22303c', number: '3' },
-  { name: 'Juno', type: 'comet', paint: '#8a4fd8', trim: '#58e6ff', suit: '#f4f1e8', number: '8' },
-  { name: 'Brick', type: 'rhino', paint: '#f08a1d', trim: '#22303c', suit: '#7a3b12', number: '21' },
-  { name: 'Wren', type: 'javelin', paint: '#1f7fd1', trim: '#ffc83d', suit: '#f4f1e8', number: '5' },
-  { name: 'Dash', type: 'zipper', paint: '#f25fa5', trim: '#f4f1e8', suit: '#3a2a6b', number: '12' },
+  { name: 'Pip', type: 'zipper', paint: '#1f8a5b', trim: '#f4f1e8', suit: '#22303c', number: '3', flag: 'frog' },
+  { name: 'Juno', type: 'comet', paint: '#8a4fd8', trim: '#58e6ff', suit: '#f4f1e8', number: '8', flag: 'cat' },
+  { name: 'Brick', type: 'rhino', paint: '#f08a1d', trim: '#22303c', suit: '#7a3b12', number: '21', flag: 'bear' },
+  { name: 'Wren', type: 'javelin', paint: '#1f7fd1', trim: '#ffc83d', suit: '#f4f1e8', number: '5', flag: 'shark' },
+  { name: 'Dash', type: 'zipper', paint: '#f25fa5', trim: '#f4f1e8', suit: '#3a2a6b', number: '12', flag: 'ghost' },
 ];
 const PLAYER = {
   comet: { paint: '#e8352e', trim: '#ffc83d', suit: '#2456c9', number: '7' },
@@ -122,7 +123,7 @@ async function start() {
   const tuning = createTuning($('tuning'));
   const myViews = {}; // the player's karts, built when first picked
   const rivalViews = RIVALS.map((r) => {
-    const view = createKartView(buildKartModel(r));
+    const view = createKartView(buildKartModel(r), r.flag, r.paint);
     view.root.add(nameTag(r.name, r.paint));
     return view;
   });
@@ -134,6 +135,7 @@ async function start() {
   let items;
   let colors = [];
   let kartType = 'comet';
+  let flag = 'fox'; // a mascot, or 'custom:' and the player's own characters
   let mode = 'smart'; // 'easy', 'smart' or 'free'
   let driving = false;
   let wrongWayFor = 0;
@@ -154,7 +156,8 @@ async function start() {
     });
     me = race.racers.at(-1);
     colors = [...rivals, PLAYER[kartType]].map((d) => d.paint);
-    myViews[kartType] ??= createKartView(buildKartModel({ type: kartType, ...PLAYER[kartType] }));
+    myViews[kartType] ??= createKartView(buildKartModel({ type: kartType, ...PLAYER[kartType] }), flag, PLAYER[kartType].paint);
+    myViews[kartType].setFlag(flag);
     cars = race.racers.map((racer, i) => {
       const view = racer === me ? myViews[kartType] : rivalViews[i];
       scene.add(view.root);
@@ -200,7 +203,9 @@ async function start() {
   function step(controls) {
     for (const car of cars) Object.assign(car.prev, pose(car.racer.kart));
     const bestBefore = me.laps.best;
+    const coolBefore = !overheated(me.kart);
     stepRace(race, { [me.id]: controls }, STEP);
+    if (coolBefore && overheated(me.kart)) sound.play('hot');
     if (me.kart.hit > 5) {
       chase.shake = Math.max(chase.shake, Math.min(1, me.kart.hit / 18));
       particles.burst(me.kart.x, me.kart.y, me.kart.z, '#ffe9a0', 14);
@@ -275,6 +280,14 @@ async function start() {
           chase.shake = Math.max(chase.shake, Math.min(0.5, e.strength / 30));
         }
         break;
+      case 'launch':
+        if (near) particles.burst(e.x, e.y, e.z, '#ffd98a', 16);
+        sound.play('boost', 2, near);
+        if (mine) {
+          chase.shake = Math.max(chase.shake, 0.35);
+          hud.say(e.strength > 0.95 ? 'Perfect launch!' : 'Launch!', 1.1);
+        }
+        break;
       case 'land':
         if (near) particles.burst(e.x, e.y - 0.4, e.z, theme.dust, Math.min(16, 4 + e.strength));
         if (mine) {
@@ -327,7 +340,7 @@ async function start() {
       const yaw = prev.yaw + (kart.yaw - prev.yaw) * alpha;
       view.update(kart, x, y, z, yaw, dt);
       const visible = racer === me || Math.hypot(x - me.kart.x, z - me.kart.z) < 110;
-      if (driving && race.countdown === 0 && visible) particles.emitFor(kart, x, y, z, yaw, dt, trail);
+      if (driving && (race.countdown === 0 || kart.burning) && visible) particles.emitFor(kart, x, y, z, yaw, dt, trail);
     }
     items.update(dt, cars.map((c) => c.view.root), particles);
     particles.update(dt);
@@ -352,7 +365,7 @@ async function start() {
     // Low and close; boosting lets the kart pull away from the camera for a moment.
     chase.distance += ((boosting ? 7.1 : 5.9 + fast * 0.3) - chase.distance) * (1 - Math.exp(-4 * dt));
     const shake = calm ? 0 : chase.shake * 0.5;
-    const rumble = calm ? 0 : Math.max(0, fast - 0.6) * 0.035 + (boosting ? 0.035 : 0) + (kart.offroad ? fast * 0.12 : 0);
+    const rumble = calm ? 0 : Math.max(0, fast - 0.6) * 0.035 + (boosting ? 0.035 : 0) + (kart.burning ? 0.03 : 0) + (kart.offroad ? fast * 0.12 : 0);
     const bobX = Math.sin(chase.time * 53) * rumble + (Math.random() - 0.5) * shake;
     const bobY = Math.sin(chase.time * 67) * rumble + (Math.random() - 0.5) * shake;
     if (!driving) {
@@ -440,7 +453,7 @@ async function start() {
   };
   const remember = () => {
     try {
-      localStorage.setItem(STORE, JSON.stringify({ track: track.id, kart: kartType, mode }));
+      localStorage.setItem(STORE, JSON.stringify({ track: track.id, kart: kartType, mode, flag }));
     } catch {
       // Not remembered.
     }
@@ -452,6 +465,37 @@ async function start() {
     newRace();
     remember();
   }
+  function chooseFlag(next) {
+    flag = next;
+    pressed('flag', next);
+    $('flagText').classList.toggle('on', next.startsWith('custom:'));
+    myViews[kartType]?.setFlag(next);
+    remember();
+  }
+  for (const [key, mascot] of Object.entries(MASCOTS)) {
+    const button = document.createElement('button');
+    button.className = 'flag';
+    button.dataset.flag = key;
+    button.title = mascot.name;
+    button.setAttribute('aria-label', `${mascot.name} flag`);
+    const canvas = document.createElement('canvas');
+    drawFlag(canvas, key);
+    button.append(canvas);
+    button.onclick = () => chooseFlag(key);
+    $('flags').insertBefore(button, $('flagText'));
+  }
+  $('flagText').oninput = (e) => {
+    if (e.isComposing) return; // still choosing a character on the keyboard
+    const text = firstCharacters($('flagText').value);
+    if (text) chooseFlag(`custom:${text}`);
+  };
+  $('flagText').onchange = () => {
+    // Show exactly what fits on the flag.
+    const text = firstCharacters($('flagText').value);
+    $('flagText').value = text;
+    if (text) chooseFlag(`custom:${text}`);
+    else if (flag.startsWith('custom:')) chooseFlag('fox');
+  };
   let building = 0;
   function chooseTrack(id) {
     pressed('track', id);
@@ -549,10 +593,13 @@ async function start() {
   if (['easy', 'smart', 'free'].includes(saved.mode)) mode = saved.mode;
   if (Object.hasOwn(KARTS, saved.kart ?? '')) kartType = saved.kart;
   const first = Object.hasOwn(tracks, saved.track ?? '') ? saved.track : TRACKS[0].id;
+  if (isFlag(saved.flag)) flag = saved.flag;
+  if (flag.startsWith('custom:')) $('flagText').value = flag.slice(7);
   pressed('mode', mode);
   pressed('track', first);
   loadTrack(first);
   chooseKart(kartType);
+  chooseFlag(flag);
   $('startText').textContent = `${track.name}: ${track.blurb}`;
   $('choices').hidden = false;
   document.querySelector(isTouch ? '.touchHelp' : '.help').hidden = false;

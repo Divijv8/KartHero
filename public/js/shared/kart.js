@@ -19,8 +19,14 @@ export const TUNING = {
   offroadDrag: 1.9,
   wallBounce: 0.25,
   gravity: 27,
+  handbrake: 27, // how hard it slows a moving kart
+  handbrakeGrip: 3, // low, so the back steps out
+  donutRate: 3, // turn rate of a burnout at full lock
   hillEffect: 1.1, // how much climbing lowers the top speed, and descending raises it
 };
+
+/** A burnout pays a launch boost between these many seconds; after that the tyres overheat. */
+export const BURNOUT = { ready: 0.7, best: 1.5, hot: 2.3 };
 
 const OUT_OF_CONTROL = { throttle: 0, brake: 0, steer: 0 };
 const KART_RADIUS = 1.1;
@@ -37,6 +43,10 @@ export function createKart(track, distance = -8, lateral = 0) {
     rescued: false, // put back on the road this step
     steer: 0, speed: 0, yawRate: 0,
     boost: 0, // seconds left
+    burning: false, // doing a burnout right now
+    burnout: 0, // seconds of it so far
+    launched: 0, // strength of a burnout launch this step, 0..1
+    launch: 0, // seconds left of laying rubber after one
     padHit: false, // got a new boost from a pad this step
     spin: 0, spinTotal: 1, // seconds left of spinning out
     safe: 0, // seconds during which nothing can hit it
@@ -59,7 +69,28 @@ export function resetKart(kart, track) {
   Object.assign(kart, createKart(track, kart.road.distance), { spin, spinTotal, safe });
 }
 
-/** input: { throttle 0..1, brake 0..1, steer -1 (left)..1 (right) } */
+export const overheated = (kart) => kart.burnout > BURNOUT.hot;
+
+/**
+ * Charge a burnout, or pay it out when the handbrake is let go with the throttle still down.
+ * `standing`: slow enough to hold the kart still. Also used on the grid before the start.
+ */
+export function stepBurnout(kart, input, standing, dt) {
+  kart.launched = 0;
+  kart.burning = Boolean(input.handbrake && input.throttle > 0 && standing);
+  if (kart.burning) {
+    kart.burnout += dt;
+    return;
+  }
+  if (kart.burnout >= BURNOUT.ready && !overheated(kart) && !input.handbrake && input.throttle > 0) {
+    kart.launched = 0.5 + 0.5 * Math.min(1, (kart.burnout - BURNOUT.ready) / (BURNOUT.best - BURNOUT.ready));
+    kart.boost = Math.max(kart.boost, 0.75 * kart.launched);
+    kart.launch = 0.7;
+  }
+  kart.burnout = 0;
+}
+
+/** input: { throttle 0..1, brake 0..1, steer -1 (left)..1 (right), handbrake boolean } */
 export function stepKart(kart, input, track, tuning = TUNING, dt = STEP) {
   const t = tuning;
   kart.hit = 0;
@@ -67,6 +98,7 @@ export function stepKart(kart, input, track, tuning = TUNING, dt = STEP) {
   kart.rescued = false;
   kart.landed = 0;
   kart.safe = Math.max(0, kart.safe - dt);
+  kart.launch = Math.max(0, kart.launch - dt);
   if (kart.fall > 0) {
     fallDown(kart, track, t, dt);
     return;
@@ -84,9 +116,19 @@ export function stepKart(kart, input, track, tuning = TUNING, dt = STEP) {
   let fz = Math.cos(kart.yaw);
   let forward = kart.vx * fx + kart.vz * fz;
 
+  const standing = !kart.air && kart.boost <= 0 && Math.hypot(kart.vx, kart.vz) < 3.5;
+  stepBurnout(kart, input, standing, dt);
+  if (kart.burning) {
+    spinWheels(kart, t, dt);
+    settle(kart, track, t, dt);
+    return;
+  }
+  // A moving kart on the handbrake slows down and its back steps out.
+  const sliding = input.handbrake && !kart.air && kart.boost <= 0 && Math.abs(forward) > 0.5;
+
   // Turning. Steering fades out near standstill and reverses when backing up.
   const bite = Math.max(-1, Math.min(1, forward / 7));
-  kart.yawRate = -kart.steer * t.steerRate * bite * (kart.air ? 0.5 : 1);
+  kart.yawRate = -kart.steer * t.steerRate * bite * (kart.air ? 0.5 : sliding ? 1.3 : 1);
   kart.yaw += kart.yawRate * dt;
   fx = Math.sin(kart.yaw);
   fz = Math.cos(kart.yaw);
@@ -95,7 +137,7 @@ export function stepKart(kart, input, track, tuning = TUNING, dt = STEP) {
   const speedBefore = Math.hypot(kart.vx, kart.vz);
   forward = kart.vx * fx + kart.vz * fz;
   let side = -kart.vx * fz + kart.vz * fx;
-  side *= Math.exp(-t.grip * dt);
+  side *= Math.exp(-(sliding ? t.handbrakeGrip : t.grip) * dt);
   const speedAfter = Math.hypot(forward, side);
   if (speedAfter > 0.01) {
     const kept = (speedAfter + (speedBefore - speedAfter) * 0.92) / speedAfter;
@@ -116,6 +158,11 @@ export function stepKart(kart, input, track, tuning = TUNING, dt = STEP) {
     // No drive in the air.
   } else if (boosting) {
     if (forward < top) forward = Math.min(top, forward + t.boostAccel * dt);
+  } else if (sliding) {
+    forward -= Math.sign(forward) * Math.min(Math.abs(forward), t.handbrake * dt);
+  } else if (input.handbrake) {
+    // Standing still on the handbrake.
+    forward *= Math.exp(-10 * dt);
   } else if (input.brake > 0) {
     if (forward > 0.5) forward = Math.max(0, forward - t.brake * input.brake * dt);
     else forward = Math.max(-t.reverseSpeed, forward - t.accel * 0.7 * input.brake * dt);
@@ -133,12 +180,33 @@ export function stepKart(kart, input, track, tuning = TUNING, dt = STEP) {
     side *= eased;
   }
 
-  kart.skidding = !boosting && !kart.air && input.brake > 0.5 && forward > 8;
+  kart.skidding = !kart.air && (kart.launch > 0 || (!boosting && forward > 8 && (input.brake > 0.5 || sliding)));
   kart.vx = forward * fx - side * fz;
   kart.vz = forward * fz + side * fx;
   kart.x += kart.vx * dt;
   kart.z += kart.vz * dt;
+  settle(kart, track, t, dt);
+}
 
+/** Wheels spinning, kart held: it only turns, around its front axle. */
+function spinWheels(kart, t, dt) {
+  const hold = Math.exp(-9 * dt);
+  kart.vx *= hold;
+  kart.vz *= hold;
+  kart.x += kart.vx * dt;
+  kart.z += kart.vz * dt;
+  const reach = 0.95;
+  const noseX = kart.x + Math.sin(kart.yaw) * reach;
+  const noseZ = kart.z + Math.cos(kart.yaw) * reach;
+  kart.yawRate = -kart.steer * t.donutRate;
+  kart.yaw += kart.yawRate * dt;
+  kart.x = noseX - Math.sin(kart.yaw) * reach;
+  kart.z = noseZ - Math.cos(kart.yaw) * reach;
+  kart.skidding = true;
+}
+
+/** After moving: find the road, the walls, the ground and any boost pad. */
+function settle(kart, track, t, dt) {
   kart.road = locate(track, kart.x, kart.z, kart.road.index);
   const open = within(track, track.open, kart.road.distance);
   if (open && Math.abs(kart.road.lateral) > track.roadHalf + EDGE) {

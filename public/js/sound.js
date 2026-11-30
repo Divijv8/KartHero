@@ -125,6 +125,7 @@ export function createSound() {
     },
     fall: () => tone(620, 0, 0.9, 0.22, 'sine', 90),
     rescue: () => [520, 780].forEach((f, i) => tone(f, i * 0.08, 0.2, 0.2)),
+    hot: () => whoosh(5200, 900, 0.5, 0.35),
     splat: () => whoosh(900, 90, 0.35, 0.6),
     spin: () => tone(700, 0, 0.8, 0.14, 'sawtooth', 160),
     go: () => tone(880, 0, 0.55, 0.32, 'square'),
@@ -180,7 +181,7 @@ export function createSound() {
       else if (gear > 0 && f < GEARS[gear] - 0.05) gear--;
       const through = (f - GEARS[gear]) / (GEARS[gear + 1] - GEARS[gear]);
       const revving = speed < 1 && input.throttle > 0 ? 0.5 : 0;
-      const target = 0.34 + gear * 0.1 + Math.max(0, Math.min(1.5, through)) * (0.42 + gear * 0.02) + revving;
+      const target = kart.burning ? 1.22 + Math.random() * 0.06 : 0.34 + gear * 0.1 + Math.max(0, Math.min(1.5, through)) * (0.42 + gear * 0.02) + revving;
       rpm += (target - rpm) * (1 - Math.exp(-9 * dt));
       if (loops.engine) {
         ramp(loops.engine.source.playbackRate, (0.55 + rpm * 1.15) * pitch, 0.03);
@@ -188,7 +189,7 @@ export function createSound() {
         ramp(loops.engine.gain.gain, 0.2 + input.throttle * 0.16 + rpm * 0.1);
       }
       if (loops.skid) {
-        const squeal = kart.offroad ? 0 : kart.skidding || kart.spin > 0 ? 0.6 : 0;
+        const squeal = kart.offroad ? 0 : kart.burning ? 0.85 : kart.skidding || kart.spin > 0 ? 0.6 : 0;
         ramp(loops.skid.gain.gain, squeal, 0.04);
         ramp(loops.skid.source.playbackRate, 0.85 + f * 0.25, 0.1);
       }

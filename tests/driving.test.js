@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildTrack, poseAt, project, safeSpeed, surface, within } from '../public/js/shared/track.js';
-import { STEP, TUNING, createKart, stepKart, resetKart } from '../public/js/shared/kart.js';
+import { BURNOUT, STEP, TUNING, createKart, overheated, stepKart, resetKart } from '../public/js/shared/kart.js';
 import { TRACKS } from '../public/js/shared/tracks.js';
 import { KARTS, applyKart, statBars } from '../public/js/shared/karts.js';
 import { createLaps, stepLaps } from '../public/js/shared/laps.js';
@@ -90,7 +90,7 @@ test('nothing escapes the walls or turns into NaN under random input', () => {
   const k = at(0);
   for (let i = 0; i < 600; i++) {
     run(k, {
-      throttle: rand() > 0.2 ? 1 : 0, brake: rand() > 0.85 ? 1 : 0, steer: rand() * 2 - 1,
+      throttle: rand() > 0.2 ? 1 : 0, brake: rand() > 0.85 ? 1 : 0, steer: rand() * 2 - 1, handbrake: rand() > 0.75,
     }, 0.25);
     assert.ok(Number.isFinite(k.x + k.z + k.yaw + k.vx + k.vz));
     const p = project(track, k.x, k.z);
@@ -248,6 +248,74 @@ test('where the road crosses itself, karts stay on their own level', () => {
     const k = createKart(t, d);
     assert.ok(Math.abs(((k.road.distance - d + t.length * 1.5) % t.length) - t.length / 2) < 1.5, `at ${d}`);
   }
+});
+
+const smoke = { throttle: 1, brake: 0, steer: 0, handbrake: true };
+const go = { throttle: 1, brake: 0, steer: 0, handbrake: false };
+
+test('burnout: the kart stays put, and letting go launches it harder than a plain start', () => {
+  const plain = at(0);
+  run(plain, go, 0.6);
+  const k = at(0);
+  const from = [k.x, k.z];
+  run(k, smoke, 1.6);
+  assert.ok(k.burning && k.burnout > 1.5);
+  assert.ok(Math.hypot(k.x - from[0], k.z - from[1]) < 0.1 && Math.abs(k.speed) < 0.1);
+  stepKart(k, go, track);
+  assert.ok(k.launched > 0.9 && k.boost > 0.5 && !k.burning && k.burnout === 0);
+  run(k, go, 0.6);
+  assert.ok(k.speed > plain.speed * 1.5, `${k.speed} against ${plain.speed}`);
+});
+
+test('burnout: too short, too long, or letting go of the throttle pays nothing', () => {
+  for (const [seconds, release] of [[BURNOUT.ready - 0.2, go], [BURNOUT.hot + 0.3, go], [1.5, idle]]) {
+    const k = at(0);
+    run(k, smoke, seconds);
+    assert.equal(overheated(k), seconds > BURNOUT.hot);
+    stepKart(k, release, track);
+    assert.equal(k.boost, 0, `after ${seconds} s`);
+    assert.equal(k.burnout, 0);
+  }
+});
+
+test('burnout: steering makes it spin on the spot, with no wall or road trouble', () => {
+  const k = at(100);
+  const from = [k.x, k.z];
+  const yaw = k.yaw;
+  run(k, { ...smoke, steer: 1 }, 3);
+  assert.ok(yaw - k.yaw > 4, `turned ${yaw - k.yaw}`);
+  assert.ok(Math.hypot(k.x - from[0], k.z - from[1]) < 2.2);
+  const wall = at(100, 10.5);
+  run(wall, { ...smoke, steer: -1 }, 3);
+  assert.ok(Math.abs(wall.road.lateral) < track.wallHalf);
+});
+
+test('burnout works on a hill without rolling away', () => {
+  const t = tracks.find((d) => d.id === 'frost');
+  const k = createKart(t, t.length * 0.25);
+  const from = [k.x, k.z];
+  for (let i = 0; i < 2 / STEP; i++) stepKart(k, smoke, t);
+  assert.ok(Math.hypot(k.x - from[0], k.z - from[1]) < 0.1 && Math.abs(k.y - k.road.y) < 0.01);
+});
+
+test('handbrake on the move: stops much sooner than coasting, slides, and gives no boost', () => {
+  const roll = (input, seconds) => {
+    const k = at(0);
+    run(k, { ...idle, throttle: 1 }, 1.2);
+    run(k, input, seconds);
+    return k;
+  };
+  const coast = roll(idle, 1);
+  const braked = roll({ ...idle, handbrake: true }, 1);
+  assert.ok(braked.speed < coast.speed - 8 && braked.speed >= 0, `${braked.speed} against ${coast.speed}`);
+  const turning = { ...idle, handbrake: true, steer: 1 };
+  const slide = roll(turning, 0.5);
+  const normal = roll({ ...turning, handbrake: false }, 0.5);
+  const sideways = (k) => Math.abs(-k.vx * Math.cos(k.yaw) + k.vz * Math.sin(k.yaw));
+  assert.ok(slide.skidding && sideways(slide) > sideways(normal) * 1.5, `${sideways(slide)} against ${sideways(normal)}`);
+  assert.equal(slide.boost, 0);
+  const stopped = roll({ ...idle, handbrake: true }, 4);
+  assert.ok(Math.abs(stopped.speed) < 0.1, 'holds still');
 });
 
 test('reversing over the line does not count laps', () => {

@@ -1,6 +1,6 @@
 // A whole race with no rendering: countdown, karts, bumps, items, positions and finishing.
 // The browser runs it for single player; the server will reuse the rules for multiplayer.
-import { STEP, TUNING, createKart, stepKart } from './kart.js';
+import { STEP, TUNING, createKart, stepBurnout, stepKart } from './kart.js';
 import { createLaps, stepLaps } from './laps.js';
 import { createBot, botInput } from './bots.js';
 import { KARTS, applyKart } from './karts.js';
@@ -8,7 +8,7 @@ import { createBoxes, stepItems, useItem } from './items.js';
 
 export const COUNTDOWN = 3;
 const KART_SIZE = 2.1; // distance at which two karts touch
-const IDLE = { throttle: 0, brake: 0, steer: 0, use: false };
+const IDLE = { throttle: 0, brake: 0, steer: 0, handbrake: false, use: false };
 
 /** Seeded random numbers, so a race can be replayed exactly in tests. */
 function randomFrom(seed) {
@@ -60,6 +60,14 @@ export function stepRace(race, inputs, dt = STEP) {
   if (race.countdown > 0) {
     const before = Math.ceil(race.countdown);
     race.countdown = Math.max(0, race.countdown - dt);
+    // Burnouts on the grid: wheels spin, nobody moves.
+    for (const racer of race.racers) {
+      const input = racer.human ? (inputs[racer.id] ?? IDLE) : { throttle: 1, handbrake: race.countdown < racer.bot.burnoutAt };
+      const grid = racer.kart;
+      stepBurnout(grid, { ...input, throttle: input.handbrake ? input.throttle : 0 }, true, dt);
+      grid.steer += ((input.steer ?? 0) - grid.steer) * Math.min(1, TUNING.steerResponse * dt);
+      grid.skidding = grid.burning;
+    }
     const now = Math.ceil(race.countdown);
     if (race.countdown === 0) race.events.push({ type: 'go' });
     else if (now !== before) race.events.push({ type: 'count', number: now });
@@ -72,6 +80,7 @@ export function stepRace(race, inputs, dt = STEP) {
     if (racer.human && !racer.finished) applyKart(racer.tuning, racer.type);
     stepKart(racer.kart, input, race.track, racer.tuning, dt);
     if (racer.kart.padHit) race.events.push({ type: 'pad', racer: racer.id });
+    if (racer.kart.launched) race.events.push({ type: 'launch', racer: racer.id, strength: racer.kart.launched, x: racer.kart.x, y: racer.kart.y, z: racer.kart.z });
     if (racer.kart.rescued) race.events.push({ type: 'rescue', racer: racer.id });
     if (racer.kart.landed > 5) race.events.push({ type: 'land', racer: racer.id, strength: racer.kart.landed, x: racer.kart.x, y: racer.kart.y, z: racer.kart.z });
     if (racer.kart.fall > 0 && racer.kart.fall <= dt) race.events.push({ type: 'fall', racer: racer.id });

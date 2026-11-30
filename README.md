@@ -12,7 +12,7 @@ npm run dev     # then open the address it prints
 npm test        # physics, track and lap tests
 ```
 
-Arrows or WASD to drive, Space to use an item, Q to look back, R to reset, Esc for the menu, M to mute, T for live tuning sliders. Gamepads and touch work too.
+Arrows or WASD to drive, Space to use an item, Shift or X for the handbrake, Q to look back, R to reset, Esc for the menu, M to mute, T for live tuning sliders. Gamepads and touch work too.
 
 | File | What it does |
 |---|---|
@@ -24,6 +24,7 @@ Arrows or WASD to drive, Space to use an item, Q to look back, R to reset, Esc f
 | `public/js/world.js` | Draws the road, walls and scenery from the track data |
 | `public/js/kartModel.js` | The kart and driver, built in code |
 | `public/js/kartView.js` | Kart movement, sparks, smoke, skid marks, wind |
+| `public/js/flags.js` | Mascots and the waving flag |
 | `public/js/sound.js` | Engine, tyres, impacts and generated effects |
 | `public/js/main.js` | Scene, camera, HUD, game loop |
 | `public/js/input.js`, `tuning.js` | Controls; tuning panel |
@@ -62,6 +63,10 @@ The game builds on [`../Go-Fish`](../Go-Fish), which already has a working multi
 - **For now** the karts, tracks and scenery are our own, made in code. The engine, skid and impact sounds are Kenney's (CC0).
 - **Still to do:** download the Car and Racing kits, check the license file in each, and check their sizes.
 
+## Burnouts
+
+Standing still, hold the handbrake and accelerate: the wheels spin and smoke, and steering makes donuts. Let go after 0.7 to 2.3 seconds to launch with a boost (best at 1.5). Hold it longer and the tyres overheat: no boost. It also works on the grid during the countdown. On the move the handbrake slows the kart and makes it slide, with no boost.
+
 ## Maps and karts
 
 | Map | Character |
@@ -78,6 +83,8 @@ The game builds on [`../Go-Fish`](../Go-Fish), which already has a working multi
 | Zipper | Lowest | Highest | Best | Light, gets shoved |
 | Javelin | Highest | Lowest | Lower | Slow on rough ground |
 | Rhino | High | Low | Lowest | Heavy, shorter spins, good off road |
+
+Every kart flies a waving flag: one of eight mascots (`js/flags.js`), or the player's own one or two letters, numbers or emoji.
 
 To add a map: a layout in `shared/tracks.js`, a look in `themes.js`. The tests check every map for corner sizes, crossings, a flat grid, and that every kart and bot can race it.
 

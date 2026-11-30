@@ -79,6 +79,7 @@ export function buildKartModel({ type = 'comet', paint = '#e8352e', trim = '#ffc
   model.userData = {
     exhausts: spec.exhausts.map((p) => p.map((v) => v * spec.scale)),
     wheelRadius: spec.back[2] * spec.scale,
+    flagAt: spec.flag.map((v) => v * spec.scale),
   };
   return model;
 }
@@ -103,7 +104,7 @@ const DESIGNS = {
     roundel(0.17, 0, 0.55, 0.98, -Math.PI / 2 + 0.02);
     roundel(0.15, 0, 0.3, -1.285, 0, Math.PI);
     return {
-      scale: 1.18, steering: [0, 0.72, 0.27], driver: [0, 0.4, -0.22],
+      scale: 1.18, flag: [0.5, 0.34, -1.1], steering: [0, 0.72, 0.27], driver: [0, 0.4, -0.22],
       back: [0.66, -0.72, 0.33, 0.36], front: [0.66, 0.76, 0.28, 0.28],
       exhausts: [[0.36, 0.57, -1.37], [-0.36, 0.57, -1.37]],
     };
@@ -140,7 +141,7 @@ const DESIGNS = {
     roundel(0.14, 0, 0.67, 0.605, -0.5);
     roundel(0.13, 0, 0.42, -1.02, 0, Math.PI);
     return {
-      scale: 1.12, steering: [0, 0.74, 0.3], driver: [0, 0.4, -0.2],
+      scale: 1.12, flag: [0.24, 0.5, -0.94], steering: [0, 0.74, 0.3], driver: [0, 0.4, -0.2],
       back: [0.6, -0.66, 0.31, 0.22], front: [0.6, 0.72, 0.27, 0.18],
       exhausts: [[0.38, 1.36, -1.34], [-0.38, 1.36, -1.34]],
     };
@@ -177,7 +178,7 @@ const DESIGNS = {
     roundel(0.15, 0, 0.535, 0.62, -Math.PI / 2);
     roundel(0.14, 0, 0.38, -1.335, 0, Math.PI);
     return {
-      scale: 1.1, steering: [0, 0.66, 0.46], driver: [0, 0.32, -0.02],
+      scale: 1.1, flag: [0.36, 0.42, -1.3], steering: [0, 0.66, 0.46], driver: [0, 0.32, -0.02],
       back: [0.74, -0.92, 0.36, 0.42], front: [0.7, 0.95, 0.31, 0.3],
       exhausts: [[0.26, 0.42, -1.52], [-0.26, 0.42, -1.52]],
     };
@@ -220,7 +221,7 @@ const DESIGNS = {
     roundel(0.16, 0, 0.92, 0.82, -Math.PI / 2 + 0.06);
     roundel(0.15, 0, 0.78, -1.345, 0, Math.PI);
     return {
-      scale: 1.08, steering: [0, 0.95, 0.28], driver: [0, 0.62, -0.2],
+      scale: 1.08, flag: [0.52, 0.5, -1.02], steering: [0, 0.95, 0.28], driver: [0, 0.62, -0.2],
       back: [0.74, -0.74, 0.46, 0.44], front: [0.74, 0.82, 0.42, 0.38], knobbly: true,
       exhausts: [[0.4, 1.5, -1.06], [-0.4, 1.5, -1.06]],
     };

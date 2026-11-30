@@ -71,6 +71,8 @@ export function hitRacer(race, racer, seconds, cause, by) {
   kart.spin = seconds;
   kart.spinTotal = seconds;
   kart.boost = 0;
+  kart.burning = false;
+  kart.burnout = 0;
   kart.safe = seconds + 1.6;
   racer.hitsTaken++;
   if (by !== undefined && by !== racer.id) race.racers[by].hitsLanded++;

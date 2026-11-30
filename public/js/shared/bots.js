@@ -5,8 +5,8 @@ import { PULSE_RADIUS, rocketWarning } from './items.js';
 import { poseAt, safeSpeed } from './track.js';
 
 export const BOT_LEVELS = {
-  easy: { pace: 0.87, corner: 0.8, patience: [3, 7], dodges: 0.35, aimsForBoxes: 0.5 },
-  smart: { pace: 0.985, corner: 0.93, patience: [0.8, 2.5], dodges: 0.9, aimsForBoxes: 1 },
+  easy: { pace: 0.87, corner: 0.8, patience: [3, 7], dodges: 0.35, aimsForBoxes: 0.5, launches: 0.15 },
+  smart: { pace: 0.985, corner: 0.93, patience: [0.8, 2.5], dodges: 0.9, aimsForBoxes: 1, launches: 0.6 },
 };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -19,6 +19,7 @@ export function createBot(level, index, random) {
     laneTimer: 0,
     lateral: 0,
     wantsBoxes: random() < BOT_LEVELS[level].aimsForBoxes,
+    burnoutAt: random() < BOT_LEVELS[level].launches ? 0.8 + random() * 1.2 : 0, // on the grid, seconds before the start
     useTimer: 0,
     stuck: 0,
     avoiding: new Map(), // hazard id -> whether this bot noticed it

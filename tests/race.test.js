@@ -88,6 +88,29 @@ for (const level of ['easy', 'smart']) {
   });
 }
 
+test('a burnout on the grid pays off at the start, without moving early', () => {
+  const start = (hold) => {
+    const race = createRace(track, { drivers: [{ name: 'P', human: true }], seed: 1, items: false });
+    const k = race.racers[0].kart;
+    const from = [k.x, k.z];
+    const launches = [];
+    for (let t = 0; t < COUNTDOWN + 1; t += STEP) {
+      const input = { ...idle, throttle: 1, handbrake: race.countdown > 0 && race.countdown < hold };
+      stepRace(race, { 0: input });
+      launches.push(...race.events.splice(0).filter((e) => e.type === 'launch'));
+      if (race.countdown > 0) assert.deepEqual([k.x, k.z], from);
+    }
+    return { speed: k.speed, launches: launches.length };
+  };
+  const plain = start(0);
+  const good = start(1.5);
+  const hot = start(2.9);
+  assert.equal(good.launches, 1);
+  assert.ok(good.speed > plain.speed * 1.2, `${good.speed} against ${plain.speed}`);
+  assert.equal(hot.launches, 0);
+  assert.equal(plain.launches, 0);
+});
+
 test('the same seed gives the same race', () => {
   const result = () => {
     const race = createRace(track, { drivers: bots('smart'), seed: 99, laps: 1 });
