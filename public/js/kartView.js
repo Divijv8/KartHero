@@ -97,7 +97,7 @@ export function nameTag(name, color) {
   canvas.height = 64;
   const c = canvas.getContext('2d');
   c.font = '700 40px "Trebuchet MS", sans-serif';
-  const w = c.measureText(name).width + 48;
+  const w = Math.min(250, c.measureText(name).width + 48);
   c.fillStyle = color;
   c.beginPath();
   c.roundRect(128 - w / 2, 6, w, 52, 26);
@@ -105,7 +105,7 @@ export function nameTag(name, color) {
   c.fillStyle = '#fff';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  c.fillText(name, 128, 34);
+  c.fillText(name, 128, 34, 214);
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthWrite: false }));

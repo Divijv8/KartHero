@@ -20,7 +20,10 @@ export function createSound() {
 
   /** Must be called from a tap or key press; browsers block sound until then. */
   function unlock() {
-    if (ctx) return;
+    if (ctx) {
+      if (ctx.state === 'suspended' && !document.hidden) ctx.resume();
+      return;
+    }
     const Context = window.AudioContext ?? window.webkitAudioContext;
     if (!Context) return;
     ctx = new Context();

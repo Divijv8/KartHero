@@ -58,7 +58,7 @@ export function createKart(track, distance = -8, lateral = 0) {
 }
 
 /** Where a point is on the road, with the surface there. */
-function locate(track, x, z, hint) {
+export function locate(track, x, z, hint) {
   const road = project(track, x, z, hint);
   return Object.assign(road, surface(track, road.distance, road.lateral));
 }

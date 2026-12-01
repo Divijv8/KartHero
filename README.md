@@ -2,7 +2,7 @@
 
 An online multiplayer kart racing game for friends, with 2–3 tracks. You play it in a phone or laptop browser: no app and no signup. Create a room, share the code, and race.
 
-**Status:** steps 1, 1b and 1c are built and waiting on a feel check by a human driver. This file is also the plan: work through the [build order](#build-order) one step at a time, and tick steps off as they're done.
+**Status:** single player and online multiplayer are built. Multiplayer is waiting on a test between real devices. This file is also the plan: work through the [build order](#build-order) one step at a time, and tick steps off as they're done.
 
 ## Run it
 
@@ -103,6 +103,19 @@ Drive through a supply pod to get one. Drivers further back get more help; the l
 | Shield | 8 seconds; blocks one hit |
 | Shock Pulse | Spins out everyone close by and clears traps and rockets |
 
+## How multiplayer is built
+
+| File | What it does |
+|---|---|
+| `src/worker.js` | Serves the page, creates rooms, routes sockets to them |
+| `src/room.js` | `RaceRoom` Durable Object: lobby, votes, host, reconnects, the race timer |
+| `src/session.js` | One online race: checks players' reports, runs bots, items, hits, laps, results |
+| `public/js/online.js`, `net.js` | Joining, reconnecting, swapping reports |
+| `public/js/smoothing.js` | Draws other karts smoothly, 140 ms in the past |
+| `public/js/shared/wire.js` | The compact message format |
+
+Browsers simulate only their own kart and report it 20 times a second. The server refuses impossible moves and sends the kart back. A player who drops out is driven by a bot until they return. Votes pick the map; the host chooses bots and starts. It stops short of real anti-cheat: a modified browser could still drive perfectly.
+
 ## Network design
 
 ```
@@ -129,11 +142,11 @@ Browsers ── WebSocket ──>  Cloudflare Worker  ──>  RaceRoom Durable 
 - [ ] **1b. Better single player (built; needs a feel check):** sound, 120 km/h base speed, stronger sense of speed, detailed kart, track and scenery.
 - [ ] **1c. Something to race (built; needs a feel check):** countdown, 3 laps, 5 bots (Easy/Hard), positions, minimap, results, kart bumps, and 7 power-ups (moved up from steps 5 and 6).
 - [ ] **1d. More to play (built; needs a feel check):** five maps, hills, jumps and falls, and four karts with different stats. Still open: a cup with points.
-- [ ] **2. Multiplayer foundation:** copy Go Fish's worker, room and net.js setup. Two players in a room can see each other move smoothly, with interpolation.
-- [ ] **3. Race flow:** lobby → track vote → countdown → laps and checkpoints (validated by the server) → positions → results screen.
+- [ ] **2. Multiplayer foundation (built; needs a test on real devices):** copy Go Fish's worker, room and net.js setup. Two players in a room can see each other move smoothly, with interpolation.
+- [ ] **3. Race flow (built; needs a test on real devices):** lobby → track vote → countdown → laps and checkpoints (validated by the server) → positions → results screen.
 - **4. More tracks:** done in 1d.
 - **5. Bots:** done in 1c. Follow the track's racing line at Easy or Smart level, and fill empty seats.
-- [ ] **6. Sync power-ups online:** the rules in `shared/items.js` and `shared/race.js` have no rendering, so the server can run them.
+- **6. Power-ups online:** done in 2. the rules in `shared/items.js` and `shared/race.js` have no rendering, so the server can run them.
 - [ ] **7. Polish:** sounds (engine, boost), particles, minimap, phone touch controls, settings.
 
 ## Ways to keep it simple

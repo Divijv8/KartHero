@@ -87,12 +87,13 @@ export function createHud() {
       map?.draw(race, me, colors);
       return rocket;
     },
-    results(race, me) {
+    /** online: others may still be racing. over: these are the final results. */
+    results(race, me, { online = false, over = !online } = {}) {
       const order = standings(race);
       const rows = order.map((r) => {
         const row = document.createElement('tr');
         if (r === me) row.className = 'me';
-        for (const value of [ordinal(r.rank), r.name, KARTS[r.type].name, r.finished ? formatTime(r.time) : 'Racing…', r.hitsLanded]) {
+        for (const value of [ordinal(r.rank), r.name, KARTS[r.type].name, r.finished ? formatTime(r.time) : online && over ? 'Not finished' : 'Racing…', r.hitsLanded]) {
           const cell = document.createElement('td');
           cell.textContent = value;
           row.append(cell);
@@ -100,8 +101,8 @@ export function createHud() {
         return row;
       });
       $('resultRows').replaceChildren(...rows);
-      set('resultTitle', me.rank === 1 ? 'You won!' : `You finished ${ordinal(me.rank)}`);
-      set('resultBest', `Your best lap: ${formatTime(me.laps.best)}`);
+      set('resultTitle', !me.finished ? 'Race over' : me.rank === 1 ? 'You won!' : `You finished ${ordinal(me.rank)}`);
+      set('resultBest', me.laps.best === null ? '' : `Your best lap: ${formatTime(me.laps.best)}`);
       // No autofocus: a held item key must not press a button.
       $('results').hidden = false;
     },

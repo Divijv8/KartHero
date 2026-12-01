@@ -76,7 +76,7 @@ export function hitRacer(race, racer, seconds, cause, by) {
   kart.safe = seconds + 1.6;
   racer.hitsTaken++;
   if (by !== undefined && by !== racer.id) race.racers[by].hitsLanded++;
-  race.events.push({ type: 'hit', racer: racer.id, cause, by, x: kart.x, y: kart.y, z: kart.z });
+  race.events.push({ type: 'hit', racer: racer.id, cause, by, seconds, x: kart.x, y: kart.y, z: kart.z });
   return true;
 }
 

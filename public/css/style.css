@@ -95,7 +95,7 @@ body.touch #burnout { bottom: auto; top: 36%; }
 #tuning button { margin: 8px 8px 0 0; padding: 6px 12px; border: 0; border-radius: 8px; background: var(--sun); color: var(--ink); font-size: 13px; }
 
 #start { position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column; justify-content: space-between; overflow: auto; padding: max(12px, env(safe-area-inset-top)) 20px max(14px, env(safe-area-inset-bottom)); background: linear-gradient(rgb(22 50 74 / 45%), transparent 28%, transparent 42%, rgb(22 50 74 / 85%) 78%); touch-action: pan-y; }
-#start header { text-align: left; text-shadow: 0 2px 6px var(--ink); }
+#start header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; text-align: left; text-shadow: 0 2px 6px var(--ink); }
 #start h1 { margin: 0; font-size: clamp(34px, min(9vw, 12vh), 84px); font-style: italic; line-height: 1; text-shadow: 0 5px 0 var(--ink); }
 #start p { margin: 4px 0 0; font-size: 16px; }
 #choices { width: min(1060px, 100%); margin: 0 auto; text-align: center; }
@@ -132,4 +132,45 @@ body.touch #burnout { bottom: auto; top: 36%; }
   .flag canvas { width: 42px; height: 28px; }
   #flagText { height: 34px; font-size: 16px; }
   #start .main { padding: 7px 36px; }
+}
+
+#netStatus { position: absolute; top: 118px; left: 50%; translate: -50%; padding: 6px 18px; border-radius: 12px; background: rgb(22 50 74 / 85%); font-weight: 700; text-shadow: none; }
+#lobby { flex: none; width: 330px; padding: 10px 14px; border-radius: 14px; background: rgb(22 50 74 / 82%); text-shadow: none; }
+#lobby p { margin: 6px 0 0; font-size: 14px; }
+.roomBar { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 18px; }
+.roomBar b { color: var(--sun); font-size: 24px; letter-spacing: 2px; user-select: text; -webkit-user-select: text; }
+.roomBar .alt { padding: 6px 12px; font-size: 14px; }
+#players { margin: 8px 0 0; padding: 0; list-style: none; font-size: 15px; }
+#players li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-top: 1px solid rgb(255 255 255 / 14%); }
+#players li span { font-size: 13px; text-align: right; }
+#players .gone { opacity: 0.55; }
+.card .votes { min-height: 0; color: var(--sun); font-size: 13px; }
+.card .votes:empty { display: none; }
+body.online [data-track=test] { display: none; }
+.pick .label { font-weight: 700; }
+.alt:disabled { opacity: 0.6; cursor: default; }
+.main:disabled { opacity: 0.6; cursor: default; }
+.friends { border-color: rgb(255 255 255 / 55%); }
+#join { z-index: 5; background: rgb(22 50 74 / 78%); }
+#joinForm { display: grid; justify-items: center; gap: 12px; }
+#joinForm label { display: grid; gap: 5px; font-weight: 700; text-align: left; }
+#joinForm input { width: 220px; padding: 10px 12px; border: 3px solid rgb(255 255 255 / 35%); border-radius: 12px; background: rgb(22 50 74 / 90%); color: #fff; font: inherit; font-size: 18px; user-select: text; -webkit-user-select: text; }
+#joinForm #joinCode { width: 120px; text-align: center; text-transform: uppercase; letter-spacing: 3px; }
+#joinForm input:focus { border-color: var(--sun); outline: none; }
+#joinError { min-height: 20px; color: #ffd0cc; font-weight: 700; }
+@media (max-width: 760px) {
+  #start header { flex-direction: column; }
+  #lobby { width: 100%; }
+}
+@media (max-height: 480px) {
+  body.online #start header { display: flex; }
+  body.online #start header h1 { display: none; }
+  body.online #start header #lobby p { display: block; }
+  #lobby { width: 100%; padding: 6px 10px; }
+  #players { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 2px; }
+  #players li { border: 0; padding: 0; }
+  #joinForm { gap: 6px; }
+}
+@media (max-height: 480px) {
+  #choices .pick.inRoom { position: sticky; bottom: -4px; padding: 5px; border-radius: 14px; background: rgb(22 50 74 / 92%); }
 }

@@ -31,7 +31,7 @@ export function createInput(onKey) {
   };
 
   addEventListener('keydown', (e) => {
-    if (e.target.closest?.('#tuning, .panel, #start')) return;
+    if (e.target.closest?.('#tuning, .panel, #start, #join')) return;
     const action = KEYS[e.code];
     if (action) {
       e.preventDefault();

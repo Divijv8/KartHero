@@ -23,6 +23,7 @@
     <canvas id="map"></canvas>
     <div class="speed"><b id="speed">0</b><span>km/h</span></div>
     <div id="notice" role="status"></div>
+    <div id="netStatus" hidden>Reconnecting…</div>
     <div id="burnout" hidden><span id="burnoutText"></span><div><i id="burnoutBar"></i></div></div>
     <div id="warning" hidden>🚀 Rocket <b id="warningText"></b></div>
     <div class="keys">Arrows / WASD drive · Space use item · Q look back · Shift or X handbrake · R reset · M mute · Esc menu</div>
@@ -51,7 +52,14 @@
   </div>
 
   <div id="start">
-    <header><h1>KartHero</h1><p id="startText">Loading…</p></header>
+    <header>
+      <div><h1>KartHero</h1><p id="startText">Loading…</p></div>
+      <aside id="lobby" class="inRoom" hidden>
+        <div class="roomBar"><span>Room <b id="lobbyCode"></b></span><button id="copyLink" class="alt">Copy invite link</button></div>
+        <ul id="players"></ul>
+        <p id="lobbyNote" role="status"></p>
+      </aside>
+    </header>
     <div id="choices" hidden>
       <section>
         <h3>Map</h3>
@@ -67,15 +75,36 @@
           <input id="flagText" maxlength="24" placeholder="Yours" aria-label="Your own letter, number or emoji for the flag" autocomplete="off" spellcheck="false">
         </div>
       </section>
-      <div class="pick" role="group" aria-label="Mode">
+      <div class="pick solo" role="group" aria-label="Mode">
         <button class="alt" data-mode="easy" aria-pressed="false">Easy</button>
         <button class="alt" data-mode="smart" aria-pressed="true">Hard</button>
         <button class="alt" data-mode="free" aria-pressed="false">Free drive</button>
         <button id="go" class="main">Drive</button>
+        <button id="friends" class="alt friends">Play with friends</button>
+      </div>
+      <div class="pick inRoom" role="group" aria-label="Bots and start" hidden>
+        <span class="label">Bots</span>
+        <button class="alt" data-bots="none" aria-pressed="false">None</button>
+        <button class="alt" data-bots="easy" aria-pressed="false">Easy</button>
+        <button class="alt" data-bots="smart" aria-pressed="false">Hard</button>
+        <button id="startRoom" class="main">Start race</button>
+        <button id="leaveRoom" class="alt">Leave</button>
       </div>
       <p class="help" hidden>Grab the floating supply pods and press <b>Space</b> to use what you get. Hold <b>Shift</b> or <b>X</b> and accelerate while standing for a burnout; let go to launch.</p>
       <p class="help touchHelp" hidden>You accelerate automatically. Grab supply pods and tap the round button to use them. Hold BURN for a burnout, then let go to launch.</p>
     </div>
+  </div>
+
+  <div id="join" class="panel" hidden>
+    <form id="joinForm">
+      <h2>Play with friends</h2>
+      <label>Your name <input id="joinName" maxlength="14" autocomplete="nickname" spellcheck="false"></label>
+      <button type="button" id="joinCreate" class="main">Create a room</button>
+      <p>or join one</p>
+      <div class="pick"><input id="joinCode" maxlength="4" placeholder="CODE" aria-label="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="joinGo" class="alt">Join</button></div>
+      <p id="joinError" role="alert"></p>
+      <button type="button" id="joinCancel" class="alt">Cancel</button>
+    </form>
   </div>
 
   <script type="module" src="js/main.js"></script>

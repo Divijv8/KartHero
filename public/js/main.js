@@ -16,6 +16,7 @@ import { createItemView } from './itemView.js';
 import { createHud, drawThumb, formatTime } from './hud.js';
 import { createSound } from './sound.js';
 import { createTuning } from './tuning.js';
+import { createRoom, joinRoom } from './online.js';
 
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -33,7 +34,17 @@ const PLAYER = {
   javelin: { paint: '#f4f1e8', trim: '#e8352e', suit: '#16324a', number: '7' },
   rhino: { paint: '#c9972b', trim: '#22303c', suit: '#4a5a2a', number: '7' },
 };
+// Online, every place on the grid has its own colours.
+const SEATS = [
+  { paint: '#e8352e', trim: '#ffc83d', suit: '#2456c9', number: '1' },
+  { paint: '#2f9bff', trim: '#f4f1e8', suit: '#16324a', number: '2' },
+  { paint: '#3fb950', trim: '#22303c', suit: '#22303c', number: '3' },
+  { paint: '#f2a61f', trim: '#5a2412', suit: '#5a2412', number: '4' },
+  { paint: '#9b59e0', trim: '#58e6ff', suit: '#f4f1e8', number: '5' },
+  { paint: '#f25fa5', trim: '#f4f1e8', suit: '#3a2a6b', number: '6' },
+];
 const STORE = 'karthero-choice';
+const BOOST = { nitro: 1.5, triple: 1.15 }; // as in shared/items.js
 
 start().catch((err) => {
   console.error(err);
@@ -139,44 +150,108 @@ async function start() {
   let flag = 'fox'; // a mascot, or 'custom:' and the player's own characters
   let mode = 'smart'; // 'easy', 'smart' or 'free'
   let driving = false;
+  let room = null; // the online room we are in, or null
+  let lobby = null; // its latest lobby message
+  let onlineRace = false; // the race on screen is an online one
+  let useLock = 0;
+  let boostGuess = 0; // when we last started a nitro without waiting for the server
+  let lastCount = 9;
+  let name = '';
+  const seatViews = {}; // 'place:kart' -> { view, tag }
   let wrongWayFor = 0;
   let warnIn = 0;
   let resultsIn = 0;
   const chase = { yaw: 0, fov: 62, shake: 0, distance: 6.2, time: 0, y: 0, slope: 0, orbit: 0.6 };
 
-  function newRace() {
+  /** Put a race on screen. views and paints are in racer order. */
+  function stage(nextRace, nextMe, views, paints) {
     items?.dispose();
     for (const car of cars) scene.remove(car.view.root);
-    const free = mode === 'free' || Boolean(track.straight);
-    const rivals = free ? [] : RIVALS;
-    // The player starts at the back of the grid: more to overtake.
-    race = createRace(track, {
-      drivers: [...rivals.map((r) => ({ name: r.name, kart: r.type, level: mode })), { name: 'You', kart: kartType, human: true }],
-      laps: free ? Infinity : 3,
-      items: !free,
-    });
-    me = race.racers.at(-1);
-    colors = [...rivals, PLAYER[kartType]].map((d) => d.paint);
-    myViews[kartType] ??= createKartView(buildKartModel({ type: kartType, ...PLAYER[kartType] }), flag, PLAYER[kartType].paint);
-    myViews[kartType].setFlag(flag);
+    race = nextRace;
+    me = nextMe;
+    colors = paints;
     cars = race.racers.map((racer, i) => {
-      const view = racer === me ? myViews[kartType] : rivalViews[i];
-      scene.add(view.root);
-      return { racer, view, trail: createTrail(), prev: pose(racer.kart) };
+      scene.add(views[i].root);
+      return { racer, view: views[i], trail: createTrail(), prev: pose(racer.kart) };
     });
     items = createItemView(scene, race);
     chase.yaw = me.kart.yaw;
     chase.y = me.kart.y;
     chase.slope = 0;
     wrongWayFor = warnIn = resultsIn = 0;
+    lastCount = 9;
+    finalShown = false;
     hud.start(race);
     debt = 0;
     // For tests and the browser console.
-    window.karthero = { race, me, kart: me.kart, laps: me.laps, track, poseAt, safeSpeed, renderer, sound };
+    window.karthero = { race, me, kart: me.kart, laps: me.laps, track, poseAt, safeSpeed, renderer, sound, room, cars };
+  }
+
+  function newRace() {
+    onlineRace = false;
+    const free = mode === 'free' || Boolean(track.straight) || room !== null;
+    const rivals = free ? [] : RIVALS;
+    // The player starts at the back of the grid: more to overtake.
+    const next = createRace(track, {
+      drivers: [...rivals.map((r) => ({ name: r.name, kart: r.type, level: mode })), { name: 'You', kart: kartType, human: true }],
+      laps: free ? Infinity : 3,
+      items: !free,
+    });
+    myViews[kartType] ??= createKartView(buildKartModel({ type: kartType, ...PLAYER[kartType] }), flag, PLAYER[kartType].paint);
+    myViews[kartType].setFlag(flag);
+    stage(next, next.racers.at(-1), [...(free ? [] : rivalViews), myViews[kartType]], [...rivals, PLAYER[kartType]].map((d) => d.paint));
+  }
+
+  function seatView(place, driver, isMe) {
+    const seat = SEATS[place % SEATS.length];
+    const key = `${place}:${driver.kart}`;
+    seatViews[key] ??= { view: createKartView(buildKartModel({ type: driver.kart, ...seat }), 'fox', seat.paint), tag: null };
+    const kept = seatViews[key];
+    kept.view.setFlag(isFlag(driver.flag) ? driver.flag : 'fox');
+    if (kept.tag) {
+      kept.view.root.remove(kept.tag);
+      kept.tag.material.map.dispose();
+      kept.tag.material.dispose();
+      kept.tag = null;
+    }
+    if (!isMe) kept.view.root.add((kept.tag = nameTag(driver.name, seat.paint)));
+    return kept.view;
+  }
+
+  /** The room started a race, or we came back to one. */
+  function startOnline(info) {
+    if (info.you === null) return; // it began without us: wait in the lobby for the next one
+    building++;
+    loadTrack(info.track);
+    tuning.suspend();
+    onlineRace = true;
+    const next = createRace(track, { drivers: info.drivers, laps: info.laps, authority: false });
+    next.countdown = info.countdown;
+    for (const r of next.racers) r.remote = r.id !== info.you;
+    const views = info.drivers.map((d, i) => seatView(i, d, i === info.you));
+    stage(next, next.racers[info.you], views, info.drivers.map((_, i) => SEATS[i % SEATS.length].paint));
+    room.attach(next, me);
+    $('results').hidden = true;
+    showDriving();
+    hud.say('Get ready!', 2.4);
   }
 
   const pose = ({ x, y, z, yaw }) => ({ x, y, z, yaw });
   const myCar = () => cars[me.id];
+  function useOnline() {
+    const now = performance.now();
+    if (!me.item || me.finished || me.kart.spin > 0 || me.kart.fall > 0 || race.countdown > 0 || now < useLock) return;
+    useLock = now + 300;
+    room?.send({ t: 'u' });
+    // A boost should be instant; everything else waits for the server.
+    if (BOOST[me.item]) {
+      me.kart.boost = Math.max(me.kart.boost, BOOST[me.item]);
+      boostGuess = now;
+    }
+  }
+
+  let finalShown = false; // the room's final results are on screen
+  let offline = false;
   function reset() {
     if (me.finished || race.countdown > 0 || me.kart.fall > 0) return;
     resetKart(me.kart, track);
@@ -188,9 +263,9 @@ async function start() {
   const input = createInput((code) => {
     if (!driving) return;
     if (code === 'KeyR') reset();
-    if (code === 'KeyT') tuning.toggle();
+    if (code === 'KeyT' && !onlineRace) tuning.toggle();
     if (code === 'KeyM') toggleMute();
-    if (code === 'Escape') openMenu();
+    if (code === 'Escape') leaveRace();
   });
 
   const showMute = () => ($('mute').textContent = sound.muted ? '🔇' : '🔊');
@@ -227,6 +302,8 @@ async function start() {
     const racer = race.racers[e.racer];
     switch (e.type) {
       case 'count':
+        if (e.number > 3 || e.number >= lastCount) break;
+        lastCount = e.number;
         hud.say(e.number, 0.95);
         sound.play('beep');
         break;
@@ -246,6 +323,8 @@ async function start() {
         break;
       case 'use':
         if (e.item === 'nitro' || e.item === 'triple') {
+          if (onlineRace && mine && performance.now() - boostGuess > 1500) me.kart.boost = Math.max(me.kart.boost, BOOST[e.item]);
+          if (onlineRace && mine) boostGuess = 0;
           if (near) particles.burst(e.x, e.y, e.z, '#ffb300', 18);
           sound.play('boost', 2, near);
         } else if (e.item === 'rocket') sound.play('launch', null, near);
@@ -274,6 +353,10 @@ async function start() {
       case 'hit':
         particles.burst(e.x, e.y, e.z, '#ffe9a0', 22);
         sound.play('spin', null, near);
+        if (onlineRace) {
+          racer.kart.spin = racer.kart.spinTotal = e.seconds;
+          if (mine) Object.assign(me.kart, { boost: 0, burning: false, burnout: 0 });
+        }
         if (mine) {
           chase.shake = 1;
           hud.say({ rocket: 'Rocketed!', mine: 'Boom!', oil: 'Slipped!', pulse: 'Zapped!' }[e.cause]);
@@ -424,6 +507,9 @@ async function start() {
     frames = frameTime = 0;
   }
 
+  // Sound can only start from a tap or key press.
+  for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => sound.unlock());
+
   let last = performance.now();
   let debt = 0;
   const frame = (now) => {
@@ -434,6 +520,16 @@ async function start() {
     if (driving) {
       debt += dt;
       let use = input.takeUse();
+      if (onlineRace) {
+        if (use) useOnline();
+        use = false;
+        const left = room?.countdown() ?? null;
+        // Our countdown follows the server's clock.
+        if (race.countdown > 0 && left !== null) {
+          // Exactly one step when it's time, so rounding can never keep GO waiting.
+          race.countdown = left > 0 ? left + Math.floor(debt / STEP) * STEP : STEP;
+        }
+      }
       while (debt >= STEP) {
         step({ ...controls, use });
         use = false;
@@ -447,7 +543,12 @@ async function start() {
       sound.update(waiting ? { ...kart, speed: 0 } : kart, controls, TUNING.maxSpeed, dt, KARTS[me.type].pitch, !theme.quiet);
       if (me.finished) {
         resultsIn -= dt;
-        if (resultsIn <= 0) hud.results(race, me);
+        if (resultsIn <= 0 && !finalShown) hud.results(race, me, { online: onlineRace });
+      }
+      if (onlineRace && room) {
+        room.frame(dt);
+        for (const car of cars) if (car.racer.remote) Object.assign(car.prev, pose(car.racer.kart));
+        $('netStatus').hidden = !offline && room.silentFor() < 1500 || finalShown;
       }
     }
     draw(debt / STEP, dt, controls.back && driving);
@@ -458,8 +559,9 @@ async function start() {
     for (const b of document.querySelectorAll(`[data-${attr}]`)) b.setAttribute('aria-pressed', b.dataset[attr] === value);
   };
   const remember = () => {
+    if (room && !onlineRace) room.send({ t: 'me', kart: kartType, flag, map: document.querySelector('[data-track][aria-pressed=true]')?.dataset.track });
     try {
-      localStorage.setItem(STORE, JSON.stringify({ track: track.id, kart: kartType, mode, flag }));
+      localStorage.setItem(STORE, JSON.stringify({ track: track.id, kart: kartType, mode, flag, name }));
     } catch {
       // Not remembered.
     }
@@ -524,7 +626,9 @@ async function start() {
     const canvas = document.createElement('canvas');
     const name = document.createElement('span');
     name.textContent = def.name;
-    card.append(canvas, name);
+    const votes = document.createElement('span');
+    votes.className = 'votes';
+    card.append(canvas, name, votes);
     card.onclick = () => chooseTrack(def.id);
     $('tracks').append(card);
     drawThumb(canvas, tracks[def.id], THEMES[def.id].menu);
@@ -558,32 +662,188 @@ async function start() {
   }
   function openMenu() {
     driving = false;
+    tuning.resume();
     sound.quiet();
+    room?.detach();
     newRace();
-    for (const id of ['hud', 'mute', 'touch', 'results', 'tuning']) $(id).hidden = true;
+    for (const id of ['hud', 'mute', 'touch', 'results', 'tuning', 'netStatus']) $(id).hidden = true;
     $('start').hidden = false;
     $('startText').textContent = `${track.name}: ${track.blurb}`;
   }
-  function go() {
+  function showDriving() {
     document.activeElement?.blur();
-    building++; // cancel a map still waiting to be built
-    const picked = document.querySelector('[data-track][aria-pressed=true]').dataset.track;
-    loadTrack(picked);
-    newRace();
-    $('start').hidden = true;
+    for (const id of ['start', 'join']) $(id).hidden = true;
     $('hud').hidden = false;
     $('mute').hidden = false;
     $('touch').hidden = !isTouch;
     document.body.classList.toggle('touch', isTouch);
-    sound.unlock();
+    $('again').textContent = onlineRace ? 'Back to lobby' : 'Race again';
+    $('menu').textContent = onlineRace ? 'Leave room' : 'Menu';
     input.takeUse();
     driving = true;
+  }
+  function go() {
+    building++; // cancel a map still waiting to be built
+    const picked = document.querySelector('[data-track][aria-pressed=true]').dataset.track;
+    loadTrack(picked);
+    newRace();
+    showDriving();
+    sound.unlock();
     hud.say('3', 0.95);
     sound.play('beep');
   }
+  function leaveRace() {
+    if (!onlineRace) openMenu();
+    else if (confirm('Leave this race and the room?')) leaveRoom();
+  }
+
+  // ------------------------------------------------------------ playing with friends
+  const inviteLink = (code) => `${location.origin}${location.pathname}?room=${code}`;
+  function showRoomRows() {
+    const online = room !== null;
+    document.body.classList.toggle('online', online);
+    for (const el of document.querySelectorAll('.solo')) el.hidden = online;
+    for (const el of document.querySelectorAll('.inRoom')) el.hidden = !online;
+  }
+  function openJoin(code = '', message = '') {
+    $('joinCode').value = code;
+    $('joinName').value = name;
+    $('joinError').textContent = message;
+    $('join').hidden = false;
+    (name ? $('joinCode') : $('joinName')).focus({ preventScroll: true });
+  }
+  async function enter(code) {
+    name = $('joinName').value.trim().slice(0, 14) || name || 'Player';
+    $('joinError').textContent = '';
+    for (const id of ['joinCreate', 'joinGo']) $(id).disabled = true;
+    try {
+      if (code === null) code = await createRoom();
+      connect(code.toUpperCase());
+    } catch (err) {
+      $('joinError').textContent = err.message === 'Failed to fetch' ? 'No connection. Try again.' : err.message;
+    } finally {
+      for (const id of ['joinCreate', 'joinGo']) $(id).disabled = false;
+    }
+  }
+  function connect(code) {
+    if (track.id === TEST_TRACK.id) chooseTrack(TRACKS[0].id);
+    // The vote is the card picked in the menu, not the map being raced.
+    const vote = () => document.querySelector('[data-track][aria-pressed=true]')?.dataset.track;
+    let voted = false;
+    const mine = joinRoom(code, () => ({ name, kart: kartType, flag, map: vote() }), {
+      onStatus(status) {
+        offline = status !== 'open';
+        $('lobbyNote').textContent = offline ? 'Connecting…' : '';
+      },
+      onLobby(next) {
+        lobby = next;
+        if (!location.search.includes(code)) history.replaceState(null, '', `?room=${code}`);
+        $('join').hidden = true;
+        showRoomRows();
+        renderLobby();
+        if (onlineRace && !next.racing && !finalShown) openMenu();
+        if (!voted) remember();
+        voted = true;
+      },
+      onRace: startOnline,
+      onEvents(events) {
+        if (onlineRace) for (const e of events) onEvent(e, me.laps.best);
+      },
+      onSync() {
+        // Moved by the server: jump there instead of sliding.
+        Object.assign(myCar().prev, pose(me.kart));
+        chase.yaw = me.kart.yaw;
+        chase.y = me.kart.y;
+      },
+      onResults(rows) {
+        if (!onlineRace) return;
+        for (const row of rows) {
+          const r = race.racers[row.id];
+          Object.assign(r, { rank: row.rank, hitsLanded: row.hits, finished: row.time !== null, time: row.time });
+        }
+        finalShown = true;
+        hud.results(race, me, { online: true, over: true });
+      },
+      onFatal(text) {
+        dropRoom();
+        openJoin('', text);
+      },
+    });
+    room = mine;
+    offline = true;
+    showRoomRows();
+    $('lobbyNote').textContent = 'Connecting…';
+    if (window.karthero) window.karthero.room = room;
+  }
+  function dropRoom() {
+    room = null;
+    lobby = null;
+    offline = false;
+    onlineRace = false;
+    history.replaceState(null, '', location.pathname);
+    showRoomRows();
+    for (const el of document.querySelectorAll('.votes')) el.textContent = '';
+    openMenu();
+  }
+  function leaveRoom() {
+    room?.leave();
+    dropRoom();
+  }
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  function renderLobby() {
+    $('lobbyCode').textContent = lobby.code;
+    const host = lobby.host === lobby.you;
+    $('players').replaceChildren(...lobby.players.map((p) => {
+      const row = el('li', p.connected ? '' : 'gone');
+      row.append(
+        el('b', '', p.name + (p.id === lobby.you ? ' (you)' : '')),
+        el('span', '', `${p.id === lobby.host ? '👑 ' : ''}${KARTS[p.kart].name} · ${tracks[p.map]?.name ?? ''}${p.connected ? '' : ' · offline'}`),
+      );
+      return row;
+    }));
+    for (const card of document.querySelectorAll('[data-track]')) {
+      const votes = lobby.players.filter((p) => p.connected && p.map === card.dataset.track).length;
+      card.querySelector('.votes').textContent = votes ? `${votes} ${votes === 1 ? 'vote' : 'votes'}` : '';
+    }
+    pressed('bots', lobby.bots);
+    for (const b of document.querySelectorAll('[data-bots]')) b.disabled = !host;
+    $('startRoom').hidden = !host;
+    $('startRoom').disabled = lobby.racing;
+    const hostName = lobby.players.find((p) => p.id === lobby.host)?.name ?? 'the host';
+    $('lobbyNote').textContent = lobby.racing ? 'Race in progress. You can join the next one.'
+      : host ? 'Pick a map to vote. Most votes wins.' : `Pick a map to vote. ${hostName} starts the race.`;
+  }
+  $('friends').onclick = () => openJoin();
+  $('joinCancel').onclick = () => ($('join').hidden = true);
+  $('joinCreate').onclick = () => enter(null);
+  $('joinForm').onsubmit = (e) => {
+    e.preventDefault();
+    const code = $('joinCode').value.trim().toUpperCase();
+    if (/^[A-Z0-9]{4}$/.test(code)) enter(code);
+    else $('joinError').textContent = 'Type the 4-letter room code, or create a room.';
+  };
+  $('startRoom').onclick = () => room?.send({ t: 'start' });
+  $('leaveRoom').onclick = leaveRoom;
+  for (const b of document.querySelectorAll('[data-bots]')) b.onclick = () => room?.send({ t: 'bots', level: b.dataset.bots });
+  $('copyLink').onclick = async () => {
+    const link = inviteLink(lobby.code);
+    try {
+      await navigator.clipboard.writeText(link);
+      $('copyLink').textContent = 'Copied!';
+      setTimeout(() => ($('copyLink').textContent = 'Copy invite link'), 1600);
+    } catch {
+      prompt('Copy this link:', link);
+    }
+  };
+
   $('go').onclick = go;
-  $('again').onclick = go;
-  $('menu').onclick = openMenu;
+  $('again').onclick = () => (onlineRace ? openMenu() : go());
+  $('menu').onclick = () => (onlineRace ? leaveRoom() : openMenu());
   $('reset').onclick = reset;
   $('mute').onclick = () => {
     toggleMute();
@@ -600,6 +860,7 @@ async function start() {
   if (Object.hasOwn(KARTS, saved.kart ?? '')) kartType = saved.kart;
   const first = Object.hasOwn(tracks, saved.track ?? '') ? saved.track : TRACKS[0].id;
   if (isFlag(saved.flag)) flag = saved.flag;
+  if (typeof saved.name === 'string') name = saved.name.slice(0, 14);
   if (flag.startsWith('custom:')) $('flagText').value = flag.slice(7);
   pressed('mode', mode);
   pressed('track', first);
@@ -611,4 +872,17 @@ async function start() {
   document.querySelector(isTouch ? '.touchHelp' : '.help').hidden = false;
   $('go').focus({ preventScroll: true });
   renderer.setAnimationLoop(frame);
+
+  // An invite link, or a refresh while in a room.
+  const invited = (new URLSearchParams(location.search).get('room') ?? '').toUpperCase();
+  if (/^[A-Z0-9]{4}$/.test(invited)) {
+    let seat = null;
+    try {
+      seat = sessionStorage.getItem(`karthero-seat-${invited}`);
+    } catch {
+      // Ask for a name instead.
+    }
+    if (seat) connect(invited);
+    else openJoin(invited);
+  }
 }

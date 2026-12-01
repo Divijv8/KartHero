@@ -65,7 +65,18 @@ export function createTuning(panel) {
     };
     panel.append(copy, reset);
   }
+  let own = null;
   return {
+    /** Online everyone drives with the normal numbers. */
+    suspend() {
+      own ??= { ...TUNING };
+      Object.assign(TUNING, defaults);
+      panel.hidden = true;
+    },
+    resume() {
+      if (own) Object.assign(TUNING, own);
+      own = null;
+    },
     toggle() {
       panel.hidden = !panel.hidden;
       if (!panel.hidden) render();
