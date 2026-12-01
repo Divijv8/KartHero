@@ -18,8 +18,8 @@ const MAX_RACE_MS = 8 * 60_000;
 const SHARED_EVENTS = new Set(['use', 'pulse', 'explode', 'splat', 'blocked', 'hit', 'box', 'item', 'finish', 'launch']);
 
 const BOTS = [
-  { name: 'Pip', kart: 'zipper', flag: 'frog' }, { name: 'Juno', kart: 'comet', flag: 'cat' },
-  { name: 'Brick', kart: 'rhino', flag: 'bear' }, { name: 'Wren', kart: 'javelin', flag: 'shark' },
+  { name: 'Pip', kart: 'zipper', flag: 'turtle' }, { name: 'Juno', kart: 'comet', flag: 'cat' },
+  { name: 'Brick', kart: 'rhino', flag: 'polarbear' }, { name: 'Wren', kart: 'javelin', flag: 'dolphin' },
   { name: 'Dash', kart: 'zipper', flag: 'ghost' },
 ];
 

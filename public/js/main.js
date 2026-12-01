@@ -11,7 +11,7 @@ import { THEMES } from './themes.js';
 import { buildWorld, disposeWorld } from './world.js';
 import { buildKartModel } from './kartModel.js';
 import { createKartView, createParticles, createTrail, createWind, nameTag } from './kartView.js';
-import { MASCOTS, drawFlag, firstCharacters, isFlag } from './flags.js';
+import { MASCOTS, currentFlag, drawFlag, firstCharacters, isFlag } from './flags.js';
 import { createItemView } from './itemView.js';
 import { createHud, drawThumb, formatTime } from './hud.js';
 import { createSound } from './sound.js';
@@ -22,10 +22,10 @@ const $ = (id) => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const RIVALS = [
-  { name: 'Pip', type: 'zipper', paint: '#1f8a5b', trim: '#f4f1e8', suit: '#22303c', number: '3', flag: 'frog' },
+  { name: 'Pip', type: 'zipper', paint: '#1f8a5b', trim: '#f4f1e8', suit: '#22303c', number: '3', flag: 'turtle' },
   { name: 'Juno', type: 'comet', paint: '#8a4fd8', trim: '#58e6ff', suit: '#f4f1e8', number: '8', flag: 'cat' },
-  { name: 'Brick', type: 'rhino', paint: '#f08a1d', trim: '#22303c', suit: '#7a3b12', number: '21', flag: 'bear' },
-  { name: 'Wren', type: 'javelin', paint: '#1f7fd1', trim: '#ffc83d', suit: '#f4f1e8', number: '5', flag: 'shark' },
+  { name: 'Brick', type: 'rhino', paint: '#f08a1d', trim: '#22303c', suit: '#7a3b12', number: '21', flag: 'polarbear' },
+  { name: 'Wren', type: 'javelin', paint: '#1f7fd1', trim: '#ffc83d', suit: '#f4f1e8', number: '5', flag: 'dolphin' },
   { name: 'Dash', type: 'zipper', paint: '#f25fa5', trim: '#f4f1e8', suit: '#3a2a6b', number: '12', flag: 'ghost' },
 ];
 const PLAYER = {
@@ -207,7 +207,8 @@ async function start() {
     const key = `${place}:${driver.kart}`;
     seatViews[key] ??= { view: createKartView(buildKartModel({ type: driver.kart, ...seat }), 'fox', seat.paint), tag: null };
     const kept = seatViews[key];
-    kept.view.setFlag(isFlag(driver.flag) ? driver.flag : 'fox');
+    const flown = currentFlag(driver.flag);
+    kept.view.setFlag(isFlag(flown) ? flown : 'fox');
     if (kept.tag) {
       kept.view.root.remove(kept.tag);
       kept.tag.material.map.dispose();
@@ -859,6 +860,7 @@ async function start() {
   if (['easy', 'smart', 'free'].includes(saved.mode)) mode = saved.mode;
   if (Object.hasOwn(KARTS, saved.kart ?? '')) kartType = saved.kart;
   const first = Object.hasOwn(tracks, saved.track ?? '') ? saved.track : TRACKS[0].id;
+  saved.flag = currentFlag(saved.flag);
   if (isFlag(saved.flag)) flag = saved.flag;
   if (typeof saved.name === 'string') name = saved.name.slice(0, 14);
   if (flag.startsWith('custom:')) $('flagText').value = flag.slice(7);

@@ -47,18 +47,20 @@ export const MASCOTS = {
       dot(c, 0, 48, 10, 8, '#1b1d26');
     },
   },
-  bear: {
-    name: 'Bear', back: '#f2c14e',
+  polarbear: {
+    name: 'Polar bear', back: '#2f7fc1',
     draw(c) {
       for (const s of [-1, 1]) {
-        dot(c, s * 40, -40, 20, 20, '#6b4226');
-        dot(c, s * 40, -40, 10, 10, '#d9a679');
+        dot(c, s * 42, -42, 19, 19, '#e3edf5');
+        dot(c, s * 42, -41, 10, 10, '#b9cbd9');
       }
-      dot(c, 0, 2, 58, 54, '#7d4f2e');
-      dot(c, 0, 24, 30, 25, '#e6bd92');
-      eyes(c, 25, -8);
-      dot(c, 0, 12, 12, 9, '#1b1d26');
-      smile(c, 36, 12);
+      dot(c, 0, 2, 60, 54, '#f9fcff');
+      dot(c, 0, 26, 33, 26, '#dfeaf3');
+      for (const s of [-1, 1]) dot(c, s * 42, 18, 10, 7, '#f7c9d4');
+      eyes(c, 25, -8, 8);
+      dot(c, 0, 14, 14, 10, '#1b1d26');
+      dot(c, -4, 11, 4, 3, '#6b7280');
+      smile(c, 40, 13);
     },
   },
   cat: {
@@ -85,32 +87,73 @@ export const MASCOTS = {
       smile(c, 36, 10, '#fff', 4);
     },
   },
-  shark: {
-    name: 'Shark', back: '#ffd23d',
+  dolphin: {
+    name: 'Dolphin', back: '#ffd23d',
     draw(c) {
-      shape(c, '#4b7fae', [[0, -66], [34, -34], [-34, -34]]);
-      dot(c, 0, 0, 58, 46, '#4b7fae');
-      dot(c, 0, 20, 44, 34, '#e9f2f8');
-      eyes(c, 34, -10, 8);
-      dot(c, 0, 26, 34, 18, '#8f1f2d');
-      for (let i = -3; i <= 3; i++) {
-        shape(c, '#fff', [[i * 9 - 5, 10 + Math.abs(i) * 1.6], [i * 9 + 5, 10 + Math.abs(i) * 1.6], [i * 9, 23]]);
-        shape(c, '#fff', [[i * 8 - 4, 43 - Math.abs(i) * 2], [i * 8 + 4, 43 - Math.abs(i) * 2], [i * 8, 33]]);
-      }
+      const curve = (color, start, ...parts) => {
+        c.fillStyle = color;
+        c.beginPath();
+        c.moveTo(...start);
+        for (const p of parts) c.bezierCurveTo(...p);
+        c.closePath();
+        c.fill();
+      };
+      c.save();
+      c.translate(0, -2);
+      c.scale(0.86, 0.86);
+      c.rotate(-0.06);
+      // Back fin and tail behind the body, then a leaping body with a long beak.
+      curve('#2a6fa8', [8, -44], [2, -62, -16, -74, -32, -72], [-24, -60, -24, -48, -28, -38]);
+      curve('#2a6fa8', [-78, 30], [-100, 22, -112, 30, -118, 46], [-104, 42, -96, 44, -90, 50], [-94, 58, -94, 68, -86, 76], [-78, 66, -70, 54, -66, 42]);
+      curve('#3d8fd1', [-84, 44], [-72, -14, -32, -54, 20, -50], [50, -47, 66, -32, 74, -16], [90, -12, 108, -8, 114, 0], [106, 10, 88, 10, 72, 10], [52, 32, 2, 30, -32, 34], [-52, 36, -66, 42, -78, 52]);
+      curve('#e8f4fb', [72, 10], [46, 34, 2, 32, -34, 36], [-8, 12, 34, 4, 72, 0]);
+      curve('#2a6fa8', [16, 18], [12, 36, 0, 50, -16, 54], [-16, 40, -12, 26, -6, 16]);
+      c.strokeStyle = '#1b4f7d';
+      c.lineWidth = 3.5;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(108, 1);
+      c.quadraticCurveTo(82, 4, 64, -4);
+      c.stroke();
+      dot(c, 50, -19, 7.5, 8.5, '#1b1d26');
+      dot(c, 52.5, -22, 2.6, 2.6, '#fff');
+      c.restore();
     },
   },
-  frog: {
-    name: 'Frog', back: '#fff3d6',
+  turtle: {
+    name: 'Turtle', back: '#fff3d6',
     draw(c) {
-      for (const s of [-1, 1]) dot(c, s * 32, -34, 23, 23, '#4fae4a');
-      dot(c, 0, 8, 62, 46, '#4fae4a');
-      dot(c, 0, 28, 46, 24, '#a9de7d');
-      for (const s of [-1, 1]) {
-        dot(c, s * 32, -36, 15, 15, '#fff');
-        dot(c, s * 32, -34, 7, 8, '#1b1d26');
-        dot(c, s * 44, 14, 9, 7, '#f49ab0');
+      for (const [x, y, turn] of [[-46, 46, 0.5], [46, 46, -0.5]]) {
+        c.save();
+        c.translate(x, y);
+        c.rotate(turn);
+        dot(c, 0, 0, 15, 22, '#6dbb5a');
+        c.restore();
       }
-      smile(c, 18, 32, '#1f5a26', 6);
+      shape(c, '#6dbb5a', [[-70, 32], [-96, 44], [-68, 50]]);
+      dot(c, 80, -8, 27, 25, '#7fcb69');
+      dot(c, 60, 14, 22, 18, '#7fcb69');
+      // Domed shell with a rim and plates.
+      c.fillStyle = '#2f7d4a';
+      c.beginPath();
+      c.ellipse(-8, 36, 74, 84, 0, Math.PI, 0);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#e7c873';
+      c.beginPath();
+      c.roundRect(-86, 30, 156, 16, 8);
+      c.fill();
+      for (const [x, y, r] of [[-8, -8, 21], [-48, 6, 14], [32, 6, 14]]) {
+        shape(c, '#58b06a', Array.from({ length: 6 }, (_, i) => [x + Math.cos((i * Math.PI) / 3) * r, y + Math.sin((i * Math.PI) / 3) * r]));
+      }
+      dot(c, 86, -12, 7.5, 8.5, '#1b1d26');
+      dot(c, 88.5, -15, 2.6, 2.6, '#fff');
+      c.strokeStyle = '#2c5f33';
+      c.lineWidth = 4;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.arc(90, -4, 13, 0.3, 1.5);
+      c.stroke();
     },
   },
   robot: {
@@ -170,6 +213,10 @@ export const MASCOTS = {
 };
 
 const VALID = /^custom:.{1,24}$/su;
+const REPLACED = { bear: 'polarbear', shark: 'dolphin', frog: 'turtle' };
+/** The flag to use for a saved choice that may name a mascot we no longer have. */
+export const currentFlag = (v) => (Object.hasOwn(REPLACED, v ?? '') ? REPLACED[v] : v);
+
 /** A flag is a mascot's key or "custom:" and the player's characters. */
 export const isFlag = (v) => typeof v === 'string' && (Object.hasOwn(MASCOTS, v) || VALID.test(v));
 
