@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildTrack, poseAt, project, safeSpeed, surface, within } from '../public/js/shared/track.js';
 import { BURNOUT, STEP, TUNING, createKart, overheated, stepKart, resetKart } from '../public/js/shared/kart.js';
-import { TRACKS } from '../public/js/shared/tracks.js';
+import { TEST_TRACK, TRACKS } from '../public/js/shared/tracks.js';
 import { KARTS, applyKart, statBars } from '../public/js/shared/karts.js';
 import { createLaps, stepLaps } from '../public/js/shared/laps.js';
 
@@ -36,6 +36,10 @@ for (const t of tracks) {
       const p = t.samples[(Math.round(d / t.step) + t.count) % t.count];
       assert.ok(Math.abs(p.slope) < 0.06 && Math.abs(p.bend) < 1 / 60, `grid at ${d}: slope ${p.slope}, bend ${p.bend}`);
     }
+    // A boost pad is never far away.
+    const pads = t.pads.map((p) => p.s).sort((x, y) => x - y);
+    const gaps = pads.map((v, i) => (i + 1 < pads.length ? pads[i + 1] - v : 1 + pads[0] - v) * t.length);
+    assert.ok(Math.max(...gaps) < 225, `longest gap between boost pads ${Math.max(...gaps).toFixed(0)} m`);
     for (const s of t.boxRows) for (const p of t.pads) assert.ok(Math.abs(s - p.s) * t.length > 8);
   });
 }
@@ -171,12 +175,14 @@ test('kart stats do what they say', () => {
     applyKart(tuning, type);
     const k = at(0);
     for (let i = 0; i < 0.8 / STEP; i++) stepKart(k, { ...idle, throttle: 1 }, track, tuning);
-    return { early: k.speed, top: tuning.maxSpeed, turn: tuning.steerRate };
+    return { early: k.speed, top: tuning.maxSpeed, turn: tuning.steerRate, boost: tuning.boostSpeed };
   };
   const [comet, zipper, javelin, rhino] = Object.keys(KARTS).map(launch);
   assert.ok(zipper.early > comet.early && comet.early > javelin.early);
   assert.ok(javelin.top > rhino.top && rhino.top > comet.top && comet.top > zipper.top);
   assert.ok(zipper.turn > comet.turn && comet.turn > javelin.turn);
+  assert.ok(javelin.top > zipper.top * 1.15, 'top speeds are clearly apart');
+  assert.ok(zipper.boost > comet.boost && comet.boost > rhino.boost && rhino.boost > javelin.boost);
   for (const key of Object.keys(KARTS)) for (const v of Object.values(statBars(key))) assert.ok(v > 0 && v <= 1);
 });
 
@@ -316,6 +322,32 @@ test('handbrake on the move: stops much sooner than coasting, slides, and gives 
   assert.equal(slide.boost, 0);
   const stopped = roll({ ...idle, handbrake: true }, 4);
   assert.ok(Math.abs(stopped.speed) < 0.1, 'holds still');
+});
+
+test('test straight: flat, holds top speed, and joins its ends without a break', () => {
+  const t = buildTrack(TEST_TRACK);
+  const k = createKart(t);
+  const laps = createLaps();
+  let wraps = 0;
+  let slowest = Infinity;
+  for (let i = 0; i < 160 / STEP; i++) {
+    const before = { z: k.z, d: k.road.distance };
+    stepKart(k, { ...idle, throttle: 1 }, t);
+    stepLaps(laps, k.road.distance, t.length, STEP);
+    if (Math.abs(k.z - before.z) > 100) wraps++;
+    const moved = (k.road.distance - before.d + t.length * 1.5) % t.length - t.length / 2;
+    assert.ok(moved >= 0 && moved < 1, `moved ${moved}`);
+    assert.ok(Math.abs(k.x) < 1e-6 && k.z >= 0 && k.z < t.length && !k.air && k.hit === 0);
+    if (i > 5 / STEP) slowest = Math.min(slowest, k.speed);
+  }
+  assert.ok(wraps >= 2 && laps.lap >= 2, `${wraps} wraps, lap ${laps.lap}`);
+  assert.ok(slowest > TUNING.maxSpeed - 0.1, `slowest ${slowest}`);
+  // Backwards over the join, and the walls, work too.
+  const back = createKart(t, 4);
+  run(back, { ...idle, brake: 1 }, 2, t);
+  assert.ok(back.z > t.length / 2 && back.speed < -5);
+  run(back, { ...idle, throttle: 1, steer: 1 }, 6, t);
+  assert.ok(Math.abs(back.road.lateral) <= t.wallHalf && Number.isFinite(back.z));
 });
 
 test('reversing over the line does not count laps', () => {

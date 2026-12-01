@@ -7,6 +7,7 @@
 const SAMPLE_SPACING = 1;
 
 export function buildTrack(def) {
+  if (def.straight) return buildStraight(def);
   const dense = [];
   const n = def.points.length;
   for (let i = 0; i < n; i++) {
@@ -72,6 +73,22 @@ export function buildTrack(def) {
   return track;
 }
 
+/** A flat road along +z whose end joins its start (the kart is carried back; see kart.js). */
+function buildStraight(def) {
+  const length = def.straight;
+  const count = Math.round(length / SAMPLE_SPACING);
+  const step = length / count;
+  const at = (i) => ({ x: 0, y: 0, z: i * step, tx: 0, tz: 1, slope: 0, bend: 0, bank: 0 });
+  const track = { ...def, samples: Array.from({ length: count }, (_, i) => at(i)), count, step, length, end: at(count) };
+  track.pads = def.boostPads.map((pad) => ({
+    ...pad, ...poseAt(track, pad.s * length, pad.lateral), halfWidth: 2, halfLength: 2.5,
+  }));
+  return track;
+}
+
+/** The sample after i: round to the start on a loop, the far end on a straight. */
+export const nextSample = (track, i) => track.samples[i + 1] ?? track.end ?? track.samples[0];
+
 function catmullRom([a, b, c, d], t) {
   return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3);
 }
@@ -81,7 +98,7 @@ export function poseAt(track, distance, lateral = 0) {
   const f = (((distance / track.step) % track.count) + track.count) % track.count;
   const i = Math.floor(f) % track.count;
   const a = track.samples[i];
-  const b = track.samples[(i + 1) % track.count];
+  const b = nextSample(track, i);
   const t = f - Math.floor(f);
   let tx = a.tx + (b.tx - a.tx) * t;
   let tz = a.tz + (b.tz - a.tz) * t;
@@ -100,7 +117,7 @@ export function poseAt(track, distance, lateral = 0) {
 export function surface(track, distance, lateral) {
   const f = (((distance / track.step) % track.count) + track.count) % track.count;
   const a = track.samples[Math.floor(f) % track.count];
-  const b = track.samples[(Math.floor(f) + 1) % track.count];
+  const b = nextSample(track, Math.floor(f) % track.count);
   const t = f - Math.floor(f);
   const bank = a.bank + (b.bank - a.bank) * t;
   return { y: a.y + (b.y - a.y) * t + lateral * bank, slope: a.slope + (b.slope - a.slope) * t, bank };

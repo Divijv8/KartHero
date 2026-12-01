@@ -71,4 +71,14 @@ export const THEMES = {
     arches: [[0, 'NEON CITY', '#120d2b', '#22e6ff'], [0.58, 'VOLT COLA', '#2b0f33', '#ffd23d']],
     dust: '#8f84c0', menu: '#7a3fd8',
   },
+  // The test straight: just a road.
+  test: {
+    land: false, quiet: true,
+    sky: { horizon: '#dfe8ef', zenith: '#8fb6d6', sun: [0.48, 0.5, -0.4], sunColor: '#ffedc4' },
+    fog: ['#d5e0e8', 200, 700], hemi: ['#f2f7fb', '#9aa39a', 1.6], light: ['#fff4dd', 2.3], lightFrom: [42, 58, -35],
+    ground: '#8fa08a', verge: ['#fff', '#fff'],
+    road: { ...GREY_ROAD, worn: false }, kerb: ['#f6f3ea', '#df3b33'],
+    wallTop: '#ffffff', wallSide: '#c3c9cf', banners: [['#dfe3e7', '#dfe3e7', '']],
+    dust: '#b9b9b0', menu: '#e8ecf0',
+  },
 };

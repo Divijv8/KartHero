@@ -2,7 +2,7 @@
 // trackside and sky. Nothing here moves except what userData.update animates.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three';
-import { poseAt, project, within } from './shared/track.js';
+import { nextSample, poseAt, project, within } from './shared/track.js';
 
 const lambert = (options) => new THREE.MeshLambertMaterial(options);
 const basic = (options) => new THREE.MeshBasicMaterial(options);
@@ -19,6 +19,12 @@ export function buildWorld(track, theme, { light = false } = {}) {
   seed = 42;
   const world = new THREE.Group();
   world.userData.animate = [];
+  world.userData.update = (dt, camera) => world.userData.animate.forEach((f) => f(dt, camera));
+  if (track.straight) {
+    addTestRoad(world, track, theme);
+    addSky(world, theme);
+    return world;
+  }
   const land = createLand(track, theme);
   if (theme.land) addLand(world, track, theme, land);
   addRoad(world, track, theme);
@@ -31,8 +37,34 @@ export function buildWorld(track, theme, { light = false } = {}) {
   if (theme.scenery === 'sky') addIslands(world, track, density);
   addSky(world, theme);
   if (theme.snow) addSnow(world, light ? 350 : 800);
-  world.userData.update = (dt, camera) => world.userData.animate.forEach((f) => f(dt, camera));
   return world;
+}
+
+/** Only the road, with the distance painted on it every 100 m. */
+function addTestRoad(world, track, theme) {
+  const strip = new THREE.Group();
+  addRoad(strip, track, theme);
+  for (let d = 100; d < track.length; d += 100) {
+    const map = canvasTexture(256, 96, (c, w, h) => {
+      c.fillStyle = '#fff';
+      c.font = '900 76px "Trebuchet MS", sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(`${d} m`, w / 2, h / 2 + 4, w - 10);
+    });
+    strip.add(decal(poseAt(track, d + 3), 7, 2.6, 0.08, basic({ map })));
+    strip.add(decal(poseAt(track, d), track.roadHalf * 2, 0.35, 0.08, basic({ color: '#fff' })));
+  }
+  world.add(strip);
+  // Copies beyond both ends, so the join is never seen.
+  for (const side of [-1, 1]) {
+    const copy = strip.clone();
+    copy.position.z = side * track.length;
+    world.add(copy);
+  }
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, track.length * 3).rotateX(-Math.PI / 2), lambert({ color: theme.ground }));
+  ground.position.set(0, -2, track.length / 2);
+  world.add(ground);
 }
 
 export function disposeWorld(world) {
@@ -83,7 +115,7 @@ function ribbon(track, a, b, { color, map, tile = 16, skip, material }) {
   for (let i = 0; i < track.count; i++) {
     if (skip?.(i)) continue;
     const p = track.samples[i];
-    const q = track.samples[(i + 1) % track.count];
+    const q = nextSample(track, i);
     const at = (s, [lateral, y]) => [s.x - s.tz * lateral, s.y + lateral * s.bank + y, s.z + s.tx * lateral];
     const [p1, p2, q1, q2] = [at(p, a), at(p, b), at(q, a), at(q, b)];
     const v1 = (i / track.count) * repeats;

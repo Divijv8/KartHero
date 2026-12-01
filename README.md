@@ -77,14 +77,16 @@ Standing still, hold the handbrake and accelerate: the wheels spin and smoke, an
 | Redrock Canyon | Dips, crests and three jumps |
 | Neon City | Night, tight corners that need the brakes |
 
-| Kart | Speed | Acceleration | Handling | Other |
-|---|---|---|---|---|
-| Comet | Middle | Middle | Middle | All-rounder |
-| Zipper | Lowest | Highest | Best | Light, gets shoved |
-| Javelin | Highest | Lowest | Lower | Slow on rough ground |
-| Rhino | High | Low | Lowest | Heavy, shorter spins, good off road |
+| Kart | Top speed | 0–100 km/h | Handling | Boost | Other |
+|---|---|---|---|---|---|
+| Comet | 120 km/h | 1.5 s | Middle | Normal | All-rounder |
+| Zipper | 109 km/h | 0.9 s | Best | Strongest | Light, gets shoved |
+| Javelin | 131 km/h | 2.6 s | Lowest | Weakest | Slow on rough ground |
+| Rhino | 124 km/h | 1.9 s | Lower | Slightly weak | Heavy, shorter spins, good off road |
 
 Every kart flies a waving flag: one of eight mascots (`js/flags.js`), or the player's own one or two letters, numbers or emoji.
+
+**Test Straight** is an extra map for trying things out: a flat, empty 3 km road that repeats, with the distance painted every 100 m. Solo only, no pads, pods or wind.
 
 To add a map: a layout in `shared/tracks.js`, a look in `themes.js`. The tests check every map for corner sizes, crossings, a flat grid, and that every kart and bot can race it.
 

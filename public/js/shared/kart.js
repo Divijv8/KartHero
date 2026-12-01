@@ -207,6 +207,16 @@ function spinWheels(kart, t, dt) {
 
 /** After moving: find the road, the walls, the ground and any boost pad. */
 function settle(kart, track, t, dt) {
+  if (track.straight) {
+    // Off one end of the test straight, on at the other, with speed and heading unchanged.
+    if (kart.z >= track.length) {
+      kart.z -= track.length;
+      kart.road.index = 0;
+    } else if (kart.z < 0) {
+      kart.z += track.length;
+      kart.road.index = track.count - 1;
+    }
+  }
   kart.road = locate(track, kart.x, kart.z, kart.road.index);
   const open = within(track, track.open, kart.road.distance);
   if (open && Math.abs(kart.road.lateral) > track.roadHalf + EDGE) {

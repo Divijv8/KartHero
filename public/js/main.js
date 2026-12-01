@@ -1,7 +1,7 @@
 // Sets up the scene and runs the game loop: fixed-rate race logic, smooth drawing in between.
 import * as THREE from 'three';
 import { buildTrack, poseAt, safeSpeed } from './shared/track.js';
-import { TRACKS } from './shared/tracks.js';
+import { TEST_TRACK, TRACKS } from './shared/tracks.js';
 import { STEP, TUNING, overheated, resetKart, rise } from './shared/kart.js';
 import { KARTS, statBars } from './shared/karts.js';
 import { PULSE_RADIUS } from './shared/items.js';
@@ -41,7 +41,8 @@ start().catch((err) => {
 });
 
 async function start() {
-  const tracks = Object.fromEntries(TRACKS.map((def) => [def.id, buildTrack(def)]));
+  const maps = [...TRACKS, TEST_TRACK];
+  const tracks = Object.fromEntries(maps.map((def) => [def.id, buildTrack(def)]));
 
   // ------------------------------------------------------------ scene
   const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true });
@@ -146,7 +147,7 @@ async function start() {
   function newRace() {
     items?.dispose();
     for (const car of cars) scene.remove(car.view.root);
-    const free = mode === 'free';
+    const free = mode === 'free' || Boolean(track.straight);
     const rivals = free ? [] : RIVALS;
     // The player starts at the back of the grid: more to overtake.
     race = createRace(track, {
@@ -205,6 +206,11 @@ async function start() {
     const bestBefore = me.laps.best;
     const coolBefore = !overheated(me.kart);
     stepRace(race, { [me.id]: controls }, STEP);
+    if (track.straight) {
+      // Carried from one end to the other: move the last position too, so nothing slides across.
+      const jump = me.kart.z - myCar().prev.z;
+      if (Math.abs(jump) > track.length / 2) myCar().prev.z += Math.sign(jump) * track.length;
+    }
     if (coolBefore && overheated(me.kart)) sound.play('hot');
     if (me.kart.hit > 5) {
       chase.shake = Math.max(chase.shake, Math.min(1, me.kart.hit / 18));
@@ -348,7 +354,7 @@ async function start() {
     const { kart } = me;
     const { x, y, z } = myCar().view.root.position;
     const yaw = myCar().view.root.rotation.y;
-    if (!calm) wind.update(kart, x, chase.y, z, chase.yaw, dt);
+    if (!calm) wind.update(theme.quiet ? { speed: 0, boost: 0 } : kart, x, chase.y, z, chase.yaw, dt);
     const turn = Math.atan2(Math.sin(yaw - chase.yaw), Math.cos(yaw - chase.yaw));
     chase.yaw += turn * (1 - Math.exp(-5.5 * dt));
     chase.y += (y - chase.y) * (1 - Math.exp(-16 * dt));
@@ -438,7 +444,7 @@ async function start() {
       const backwards = kart.spin <= 0 && kart.vx * kart.road.tx + kart.vz * kart.road.tz < -3;
       wrongWayFor = backwards ? wrongWayFor + dt : 0;
       const waiting = race.countdown > 0;
-      sound.update(waiting ? { ...kart, speed: 0 } : kart, controls, TUNING.maxSpeed, dt, KARTS[me.type].pitch);
+      sound.update(waiting ? { ...kart, speed: 0 } : kart, controls, TUNING.maxSpeed, dt, KARTS[me.type].pitch, !theme.quiet);
       if (me.finished) {
         resultsIn -= dt;
         if (resultsIn <= 0) hud.results(race, me);
@@ -511,7 +517,7 @@ async function start() {
       remember();
     }, 40);
   }
-  for (const def of TRACKS) {
+  for (const def of maps) {
     const card = document.createElement('button');
     card.className = 'card';
     card.dataset.track = def.id;

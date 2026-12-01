@@ -20,7 +20,10 @@ export const TRACKS = [
     ],
     humps: [{ s: 0.04, height: 2.8, length: 46 }],
     boxRows: [0.16, 0.36, 0.6, 0.91],
-    boostPads: [{ s: 0.1, lateral: 0 }, { s: 0.47, lateral: 2.5 }, { s: 0.83, lateral: -2.5 }],
+    boostPads: [
+      { s: 0.1, lateral: 0 }, { s: 0.24, lateral: -2 }, { s: 0.375, lateral: 2 }, { s: 0.47, lateral: 2.5 },
+      { s: 0.57, lateral: -2 }, { s: 0.69, lateral: 0 }, { s: 0.83, lateral: -2.5 }, { s: 0.97, lateral: 2 },
+    ],
   },
   {
     id: 'frost',
@@ -38,7 +41,11 @@ export const TRACKS = [
     tunnel: [[0.63, 0.71]],
     humps: [{ s: 0.09, height: 2.5, length: 44 }, { s: 0.57, height: 2.6, length: 44 }],
     boxRows: [0.05, 0.3, 0.55, 0.87],
-    boostPads: [{ s: 0.14, lateral: 0 }, { s: 0.6, lateral: 0 }, { s: 0.76, lateral: -2 }],
+    boostPads: [
+      { s: 0.03, lateral: 0 }, { s: 0.12, lateral: 0 }, { s: 0.2, lateral: 2 }, { s: 0.27, lateral: -2 },
+      { s: 0.4, lateral: 0 }, { s: 0.54, lateral: 0 }, { s: 0.64, lateral: 0 }, { s: 0.73, lateral: 2 },
+      { s: 0.82, lateral: -2 }, { s: 0.92, lateral: 2 },
+    ],
   },
   {
     id: 'sky',
@@ -55,7 +62,10 @@ export const TRACKS = [
     open: [[0.06, 0.13], [0.36, 0.5], [0.84, 0.9]],
     humps: [{ s: 0.04, height: 2.5, length: 44 }, { s: 0.45, height: 2.7, length: 46 }],
     boxRows: [0.15, 0.33, 0.56, 0.8],
-    boostPads: [{ s: 0.36, lateral: 0 }, { s: 0.76, lateral: -2 }, { s: 0.92, lateral: 2 }],
+    boostPads: [
+      { s: 0.012, lateral: 0 }, { s: 0.12, lateral: 0 }, { s: 0.24, lateral: -2 }, { s: 0.36, lateral: 0 },
+      { s: 0.49, lateral: 0 }, { s: 0.63, lateral: 2 }, { s: 0.76, lateral: -2 }, { s: 0.885, lateral: 0 },
+    ],
   },
   {
     id: 'canyon',
@@ -71,7 +81,10 @@ export const TRACKS = [
     ],
     humps: [{ s: 0.06, height: 2.6, length: 44 }, { s: 0.755, height: 2.4, length: 44 }, { s: 0.94, height: 2.6, length: 44 }],
     boxRows: [0.11, 0.32, 0.55, 0.8],
-    boostPads: [{ s: 0.025, lateral: 0 }, { s: 0.27, lateral: -2.5 }, { s: 0.66, lateral: 0 }],
+    boostPads: [
+      { s: 0.025, lateral: 0 }, { s: 0.14, lateral: 2 }, { s: 0.27, lateral: -2.5 }, { s: 0.4, lateral: 0 },
+      { s: 0.53, lateral: 2 }, { s: 0.66, lateral: 0 }, { s: 0.86, lateral: -2 },
+    ],
   },
   {
     id: 'neon',
@@ -88,6 +101,24 @@ export const TRACKS = [
     ],
     humps: [{ s: 0.08, height: 2.2, length: 44 }, { s: 0.8, height: 2.2, length: 44 }],
     boxRows: [0.05, 0.31, 0.58, 0.85],
-    boostPads: [{ s: 0.23, lateral: 0 }, { s: 0.35, lateral: 2 }, { s: 0.76, lateral: -2 }],
+    boostPads: [
+      { s: 0.03, lateral: 0 }, { s: 0.22, lateral: 0 }, { s: 0.35, lateral: 2 },
+      { s: 0.57, lateral: 0 }, { s: 0.76, lateral: -2 }, { s: 0.94, lateral: 0 },
+    ],
   },
 ];
+
+/**
+ * A plain, flat, endless straight for trying things out. Not part of the races: solo driving
+ * only. At the end the kart is moved back to the start without a break (see kart.js).
+ */
+export const TEST_TRACK = {
+  id: 'test',
+  name: 'Test Straight',
+  blurb: 'A flat 3 km straight that repeats, for testing. Free drive only',
+  straight: 3000,
+  roadHalf: 10,
+  wallHalf: 11.5,
+  boxRows: [],
+  boostPads: [],
+};

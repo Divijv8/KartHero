@@ -172,7 +172,7 @@ export function createSound() {
       if (ctx) for (const l of Object.values(loops)) ramp(l.gain.gain, 0, 0.05);
     },
     /** Called every frame. topSpeed is the normal top speed. */
-    update(kart, input, topSpeed, dt, pitch = 1) {
+    update(kart, input, topSpeed, dt, pitch = 1, windy = true) {
       if (!ctx) return;
       const speed = Math.abs(kart.speed);
       const f = Math.min(1.45, speed / topSpeed);
@@ -193,7 +193,7 @@ export function createSound() {
         ramp(loops.skid.gain.gain, squeal, 0.04);
         ramp(loops.skid.source.playbackRate, 0.85 + f * 0.25, 0.1);
       }
-      ramp(loops.wind.gain.gain, Math.min(0.2, f * f * 0.11), 0.15);
+      ramp(loops.wind.gain.gain, windy ? Math.min(0.2, f * f * 0.11) : 0, 0.15);
       ramp(loops.wind.filter.frequency, 350 + f * 900, 0.15);
       ramp(loops.dirt.gain.gain, kart.offroad ? Math.min(0.55, speed * 0.04) : 0, 0.05);
       ramp(loops.boost.gain.gain, kart.boost > 0 ? 0.3 : 0, kart.boost > 0 ? 0.03 : 0.2);
