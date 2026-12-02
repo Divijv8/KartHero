@@ -12,7 +12,7 @@ npm run dev     # then open the address it prints
 npm test        # physics, track and lap tests
 ```
 
-Arrows or WASD to drive, Space to use an item, Shift or X for the handbrake, Q to look back, R to reset, Esc for the menu, M to mute, T for live tuning sliders. Gamepads and touch work too.
+Arrows or WASD to drive, Space to use an item, E or Tab to swap between your two held items, Shift or X for the handbrake, Q to look back, R to reset, Esc for the menu, M to mute, T for live tuning sliders. Gamepads and touch work too.
 
 | File | What it does |
 |---|---|

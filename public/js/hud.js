@@ -33,6 +33,7 @@ export function createHud() {
   let notice = { text: '', until: 0 };
   const names = Object.keys(ITEMS);
   let icon = '';
+  let spareIcon = '';
   let map = null;
 
   function showItem(key) {
@@ -40,6 +41,13 @@ export function createHud() {
     icon = key;
     $('item').innerHTML = ICONS[key] ?? '';
     $('itemTouch').innerHTML = ICONS[key] ?? '';
+  }
+
+  function showSpare(key) {
+    if (key === spareIcon) return;
+    spareIcon = key;
+    $('spare').innerHTML = ICONS[key] ?? '';
+    $('spareTouch').innerHTML = ICONS[key] ?? '';
   }
 
   return {
@@ -50,7 +58,7 @@ export function createHud() {
       map = createMinimap(race.track);
       const alone = race.racers.length === 1;
       $('place').hidden = alone;
-      $('itemBox').hidden = $('itemTouch').hidden = race.boxes.length === 0;
+      $('itemBox').hidden = $('itemTouch').hidden = $('spareTouch').hidden = race.boxes.length === 0;
       $('results').hidden = true;
       notice.until = 0;
     },
@@ -73,7 +81,12 @@ export function createHud() {
         $('burnout').className = overheated(kart) ? 'hot' : ready ? 'ready' : '';
         set('burnoutText', overheated(kart) ? 'Too hot!' : ready ? 'Release to launch!' : 'Burnout');
       }
-      showItem(me.rolling > 0 ? names[Math.floor(performance.now() / 80) % names.length] : (me.item ?? ''));
+      // A roll fills the hand if it's empty, otherwise the spare slot.
+      const rolled = me.rolling > 0 ? names[Math.floor(performance.now() / 80) % names.length] : null;
+      showItem(rolled && !me.item ? rolled : (me.item ?? ''));
+      showSpare(rolled && me.item ? rolled : (me.spare ?? ''));
+      $('spareBox').classList.toggle('ready', Boolean(me.spare));
+      $('spareTouch').classList.toggle('ready', Boolean(me.spare));
       $('itemBox').classList.toggle('ready', Boolean(me.item));
       $('itemTouch').classList.toggle('ready', Boolean(me.item));
       set('itemName', me.item ? ITEMS[me.item].name + (me.charges > 1 ? ` ×${me.charges}` : '') : '');

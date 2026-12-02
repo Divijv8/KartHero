@@ -113,6 +113,7 @@ export function createSound() {
     beep: () => tone(440, 0, 0.22, 0.3, 'square'),
     warn: () => tone(1250, 0, 0.09, 0.16, 'square'),
     pickup: () => [880, 1175].forEach((f, i) => tone(f, i * 0.06, 0.14, 0.2)),
+    swap: () => [1175, 880].forEach((f, i) => tone(f, i * 0.05, 0.1, 0.16)),
     gotItem: () => [1175, 1568].forEach((f, i) => tone(f, i * 0.07, 0.2, 0.22)),
     launch: () => whoosh(400, 4200, 0.6, 0.7),
     drop: () => tone(300, 0, 0.18, 0.3, 'triangle', 120),

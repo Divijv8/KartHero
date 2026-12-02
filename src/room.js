@@ -77,6 +77,7 @@ export class RaceRoom extends DurableObject {
     switch (msg.t) {
       case 'k': return this.onKart(ws, playerId, msg);
       case 'u': return this.session?.use(playerId);
+      case 'w': return this.session?.swap(playerId);
       case 'me': return this.onMe(playerId, msg);
       case 'bots': return this.onBots(playerId, msg);
       case 'start': return this.onStart(ws, playerId);

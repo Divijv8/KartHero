@@ -1,7 +1,7 @@
 // The compact messages sent many times a second, shared by browser and server.
 import { ITEMS } from './items.js';
 
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
 export const MAX_PLAYERS = 6;
 export const BOT_CHOICES = ['none', 'easy', 'smart'];
 export const SEND_MS = 50; // how often a browser reports its kart, and the server reports everyone
@@ -41,14 +41,16 @@ export function unpackObject([id, kind, owner, target, x, y, z, yaw, slope, bank
 
 /** Everything about a racer that isn't its kart. */
 export function packRacer(r) {
-  return [r.rank, r.laps.lap, ITEM_KEYS.indexOf(r.item), r.charges, r2(r.rolling), r2(r.shield), r.finished ? r2(r.time) : 0, r.hitsLanded];
+  return [r.rank, r.laps.lap, ITEM_KEYS.indexOf(r.item), r.charges, r2(r.rolling), r2(r.shield), r.finished ? r2(r.time) : 0, r.hitsLanded, ITEM_KEYS.indexOf(r.spare), r.spareCharges];
 }
 
-export function applyRacer(r, [rank, lap, item, charges, rolling, shield, time, hits]) {
+export function applyRacer(r, [rank, lap, item, charges, rolling, shield, time, hits, spare = -1, spareCharges = 0]) {
   r.rank = rank;
   r.serverLap = lap;
   r.item = ITEM_KEYS[item] ?? null;
   r.charges = charges;
+  r.spare = ITEM_KEYS[spare] ?? null;
+  r.spareCharges = spareCharges;
   r.rolling = rolling;
   r.shield = shield;
   r.hitsLanded = hits;

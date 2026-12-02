@@ -1,7 +1,7 @@
 // Computer drivers. They produce the same inputs a player does and follow the same physics.
 import { resetKart } from './kart.js';
 import { applyKart } from './karts.js';
-import { PULSE_RADIUS, rocketWarning } from './items.js';
+import { PULSE_RADIUS, canTakeItem, rocketWarning } from './items.js';
 import { poseAt, safeSpeed } from './track.js';
 
 export const BOT_LEVELS = {
@@ -82,7 +82,7 @@ function chooseLane(race, racer, level) {
   const edge = track.roadHalf - 1.8;
   let lane = bot.lane;
 
-  if (bot.wantsBoxes && !racer.item && !racer.rolling) {
+  if (bot.wantsBoxes && canTakeItem(racer)) {
     let best = Infinity;
     for (const box of race.boxes) {
       const gap = gapBetween(track, here, box.distance);

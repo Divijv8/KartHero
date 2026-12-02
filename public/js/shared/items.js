@@ -119,8 +119,25 @@ export function useItem(race, racer) {
     });
   }
 
-  if (--racer.charges <= 0) racer.item = null;
+  if (--racer.charges <= 0) {
+    // The held item is spent: the spare one moves up.
+    racer.item = racer.spare;
+    racer.charges = racer.spareCharges;
+    racer.spare = null;
+    racer.spareCharges = 0;
+  }
 }
+
+/** Swap the item in hand with the spare one. */
+export function swapItems(race, racer) {
+  if (!racer.spare || racer.finished) return;
+  [racer.item, racer.spare] = [racer.spare, racer.item];
+  [racer.charges, racer.spareCharges] = [racer.spareCharges, racer.charges];
+  race.events.push({ type: 'swap', racer: racer.id, item: racer.item });
+}
+
+/** Room for another item: the hand or the spare slot is empty. */
+export const canTakeItem = (racer) => !racer.finished && !racer.rolling && (!racer.item || !racer.spare);
 
 export function stepItems(race, dt) {
   for (const racer of race.racers) {
@@ -130,9 +147,15 @@ export function stepItems(race, dt) {
       if (racer.rolling <= 0) {
         racer.rolling = 0;
         const last = Math.max(1, race.racers.length - 1);
-        racer.item = pickItem((racer.rank - 1) / last, race.random);
-        racer.charges = ITEMS[racer.item].charges;
-        race.events.push({ type: 'item', racer: racer.id, item: racer.item });
+        const item = pickItem((racer.rank - 1) / last, race.random);
+        if (!racer.item) {
+          racer.item = item;
+          racer.charges = ITEMS[item].charges;
+        } else {
+          racer.spare = item;
+          racer.spareCharges = ITEMS[item].charges;
+        }
+        race.events.push({ type: 'item', racer: racer.id, item });
       }
     }
   }
@@ -144,7 +167,7 @@ export function stepItems(race, dt) {
     if (!taker) continue;
     box.wait = BOX_RESPAWN;
     race.events.push({ type: 'box', racer: taker.id, x: box.x, y: box.y, z: box.z });
-    if (!taker.item && !taker.rolling && !taker.finished) taker.rolling = ROLL_TIME;
+    if (canTakeItem(taker)) taker.rolling = ROLL_TIME;
   }
 
   for (const o of race.objects) {

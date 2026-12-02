@@ -2,7 +2,7 @@
 // this checks the reports and runs everything else: bots, items, hits, laps and positions.
 import { STEP, locate } from '../public/js/shared/kart.js';
 import { createRace, standings, stepRace } from '../public/js/shared/race.js';
-import { useItem } from '../public/js/shared/items.js';
+import { swapItems, useItem } from '../public/js/shared/items.js';
 import { buildTrack } from '../public/js/shared/track.js';
 import { TRACKS } from '../public/js/shared/tracks.js';
 import { MAX_PLAYERS, packBoxes, packKart, packObject, packRacer, unpackKart } from '../public/js/shared/wire.js';
@@ -15,7 +15,7 @@ const SLACK = 45; // extra metres allowed for bunched-up messages
 const FINISH_WAIT_MS = 40_000; // after the first player finishes, the rest have this long
 const BOTS_WAIT_MS = 9000; // once every player is in, the bots have this long
 const MAX_RACE_MS = 8 * 60_000;
-const SHARED_EVENTS = new Set(['use', 'pulse', 'explode', 'splat', 'blocked', 'hit', 'box', 'item', 'finish', 'launch']);
+const SHARED_EVENTS = new Set(['use', 'swap', 'pulse', 'explode', 'splat', 'blocked', 'hit', 'box', 'item', 'finish', 'launch']);
 
 const BOTS = [
   { name: 'Pip', kart: 'zipper', flag: 'turtle' }, { name: 'Juno', kart: 'comet', flag: 'cat' },
@@ -169,6 +169,12 @@ export class RaceSession {
     const racer = this.seats.get(playerId)?.racer;
     if (!racer || racer.away || racer.finished || this.race.countdown > 0) return;
     useItem(this.race, racer);
+  }
+
+  swap(playerId) {
+    const racer = this.seats.get(playerId)?.racer;
+    if (!racer || racer.away || racer.finished) return;
+    swapItems(this.race, racer);
   }
 
   snapshot(now) {

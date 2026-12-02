@@ -5,7 +5,7 @@ import { STEP, TUNING, createKart, stepBurnout, stepKart } from './kart.js';
 import { createLaps, stepLaps } from './laps.js';
 import { createBot, botInput } from './bots.js';
 import { KARTS, applyKart } from './karts.js';
-import { createBoxes, stepItems, useItem } from './items.js';
+import { createBoxes, stepItems, swapItems, useItem } from './items.js';
 
 export const COUNTDOWN = 3;
 const KART_SIZE = 2.1; // distance at which two karts touch
@@ -42,7 +42,7 @@ export function createRace(track, { drivers, laps = 3, seed = Date.now(), items 
     bot: createBot(d.level ?? 'smart', i, random),
     rank: i + 1,
     progress: 0,
-    item: null, charges: 0, rolling: 0, shield: 0,
+    item: null, charges: 0, spare: null, spareCharges: 0, rolling: 0, shield: 0,
     itemsUsed: 0, hitsLanded: 0, hitsTaken: 0,
     finished: false, time: null,
   }));
@@ -97,6 +97,7 @@ export function stepRace(race, inputs, dt = STEP) {
     if (racer.kart.rescued) race.events.push({ type: 'rescue', racer: racer.id });
     if (racer.kart.landed > 5) race.events.push({ type: 'land', racer: racer.id, strength: racer.kart.landed, x: racer.kart.x, y: racer.kart.y, z: racer.kart.z });
     if (racer.kart.fall > 0 && racer.kart.fall <= dt) race.events.push({ type: 'fall', racer: racer.id });
+    if (race.authority && input.swap && !racer.finished) swapItems(race, racer);
     if (race.authority && input.use && !racer.finished) useItem(race, racer);
   }
   bumpKarts(race);
@@ -112,7 +113,7 @@ export function stepRace(race, inputs, dt = STEP) {
     if (race.authority && !racer.finished && laps.lap > race.totalLaps) {
       racer.finished = true;
       racer.time = race.time;
-      racer.item = null;
+      racer.item = racer.spare = null;
       racer.rolling = 0;
       race.events.push({ type: 'finish', racer: racer.id });
     }

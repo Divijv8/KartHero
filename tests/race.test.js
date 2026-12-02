@@ -245,6 +245,35 @@ test('triple nitro has three uses', () => {
   assert.equal(race.racers[0].item, null);
 });
 
+test('a second box fills the spare slot; swapping and using the hand brings the spare up', () => {
+  const race = createRace(track, { drivers: [{ name: 'P', human: true }], seed: 5 });
+  race.countdown = 0;
+  give(race, 0, 'shield');
+  const box = race.boxes[0];
+  place(race, 0, box.distance, box.lateral);
+  run(race, 1.3);
+  const me = race.racers[0];
+  assert.equal(me.item, 'shield');
+  assert.ok(me.spare in ITEMS, 'the roll went to the spare slot');
+  me.spare = 'triple';
+  me.spareCharges = 3;
+
+  // Both slots full: another box gives nothing.
+  place(race, 0, race.boxes[4].distance, race.boxes[4].lateral);
+  run(race, 0.1);
+  assert.equal(me.rolling, 0);
+
+  stepRace(race, { 0: { ...idle, swap: true } });
+  assert.ok(race.events.splice(0).some((e) => e.type === 'swap'));
+  assert.equal(me.item, 'triple');
+  assert.equal(me.spare, 'shield');
+
+  for (let i = 0; i < 3; i++) use(race, 0);
+  assert.equal(me.item, 'shield', 'the spare moved up once the hand was spent');
+  assert.equal(me.spare, null);
+  assert.equal(me.charges, 1);
+});
+
 test('karts that touch push apart', () => {
   const race = parked(2);
   const p = poseAt(track, 200);

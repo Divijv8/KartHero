@@ -251,6 +251,11 @@ async function start() {
     }
   }
 
+  function swapOnline() {
+    if (!me.spare || me.finished) return;
+    room?.send({ t: 'w' });
+  }
+
   let finalShown = false; // the room's final results are on screen
   let offline = false;
   function reset() {
@@ -321,6 +326,9 @@ async function start() {
         break;
       case 'item':
         if (mine) sound.play('gotItem');
+        break;
+      case 'swap':
+        if (mine) sound.play('swap');
         break;
       case 'use':
         if (e.item === 'nitro' || e.item === 'triple') {
@@ -521,9 +529,11 @@ async function start() {
     if (driving) {
       debt += dt;
       let use = input.takeUse();
+      let swap = input.takeSwap();
       if (onlineRace) {
         if (use) useOnline();
-        use = false;
+        if (swap) swapOnline();
+        use = swap = false;
         const left = room?.countdown() ?? null;
         // Our countdown follows the server's clock.
         if (race.countdown > 0 && left !== null) {
@@ -532,11 +542,13 @@ async function start() {
         }
       }
       while (debt >= STEP) {
-        step({ ...controls, use });
-        use = false;
+        step({ ...controls, use, swap });
+        use = swap = false;
         debt -= STEP;
       }
-      if (use) input.holdUse(); // no step ran this frame; keep the press for the next one
+      // No step ran this frame; keep the presses for the next one.
+      if (use) input.holdUse();
+      if (swap) input.holdSwap();
       const { kart } = me;
       const backwards = kart.spin <= 0 && kart.vx * kart.road.tx + kart.vz * kart.road.tz < -3;
       wrongWayFor = backwards ? wrongWayFor + dt : 0;
@@ -681,6 +693,7 @@ async function start() {
     $('again').textContent = onlineRace ? 'Back to lobby' : 'Race again';
     $('menu').textContent = onlineRace ? 'Leave room' : 'Menu';
     input.takeUse();
+    input.takeSwap();
     driving = true;
   }
   function go() {

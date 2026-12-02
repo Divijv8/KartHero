@@ -19,14 +19,14 @@
       <div class="sub">Best <span id="best">–</span></div>
     </div>
     <div id="place"><b id="rank">1</b><sup id="rankSuffix">st</sup> <span id="rankOf"></span></div>
-    <div id="itemBox"><div id="item"></div><div id="itemName"></div></div>
+    <div id="itemBox"><div id="item"></div><div id="itemName"></div><div id="spareBox" title="Spare item: E or Tab to swap"><div id="spare"></div><div class="keyHint">E</div></div></div>
     <canvas id="map"></canvas>
     <div class="speed"><b id="speed">0</b><span>km/h</span></div>
     <div id="notice" role="status"></div>
     <div id="netStatus" hidden>Reconnecting…</div>
     <div id="burnout" hidden><span id="burnoutText"></span><div><i id="burnoutBar"></i></div></div>
     <div id="warning" hidden>🚀 Rocket <b id="warningText"></b></div>
-    <div class="keys">Arrows / WASD drive · Space use item · Q look back · Shift or X handbrake · R reset · M mute · Esc menu</div>
+    <div class="keys">Arrows / WASD drive · Space use item · E or Tab swap items · Q look back · Shift or X handbrake · R reset · M mute · Esc menu</div>
   </div>
   <button id="mute" hidden aria-label="Toggle sound">🔊</button>
 
@@ -36,6 +36,7 @@
     <div class="pad right">
       <div class="stack"><button data-key="handbrake" class="small" aria-label="Handbrake and burnout">BURN</button><button data-key="brake" aria-label="Brake">■</button></div>
       <button id="itemTouch" class="big" data-key="use" aria-label="Use item"></button>
+      <button id="spareTouch" data-key="swap" aria-label="Swap items"></button>
     </div>
   </div>
 
@@ -90,8 +91,8 @@
         <button id="startRoom" class="main">Start race</button>
         <button id="leaveRoom" class="alt">Leave</button>
       </div>
-      <p class="help" hidden>Grab the floating supply pods and press <b>Space</b> to use what you get. Hold <b>Shift</b> or <b>X</b> and accelerate while standing for a burnout; let go to launch.</p>
-      <p class="help touchHelp" hidden>You accelerate automatically. Grab supply pods and tap the round button to use them. Hold BURN for a burnout, then let go to launch.</p>
+      <p class="help" hidden>Grab the floating supply pods and press <b>Space</b> to use what you get. You can carry two: <b>E</b> or <b>Tab</b> swaps them. Hold <b>Shift</b> or <b>X</b> and accelerate while standing for a burnout; let go to launch.</p>
+      <p class="help touchHelp" hidden>You accelerate automatically. Grab supply pods and tap the round button to use them; tap the small one above it to swap to your spare. Hold BURN for a burnout, then let go to launch.</p>
     </div>
   </div>
 
