@@ -4,6 +4,17 @@ An online multiplayer kart racing game for friends, with 2–3 tracks. You play 
 
 **Status:** single player and online multiplayer are built. Multiplayer is waiting on a test between real devices. This file is also the plan: work through the [build order](#build-order) one step at a time, and tick steps off as they're done.
 
+## Screenshots
+
+![Start menu: pick a map, kart and flag](docs/screenshots/menu.png)
+
+| | |
+|---|---|
+| ![Frostpeak Pass](docs/screenshots/frostpeak.png) | ![Skyline Ribbon](docs/screenshots/skyline.png) |
+| **Frostpeak Pass:** snowy mountain climb | **Skyline Ribbon:** a road in the clouds |
+| ![Redrock Canyon](docs/screenshots/redrock.png) | ![Neon City](docs/screenshots/neon.png) |
+| **Redrock Canyon:** dips, crests and jumps | **Neon City:** tight corners at night |
+
 ## Run it
 
 ```
