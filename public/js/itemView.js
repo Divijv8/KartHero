@@ -15,13 +15,15 @@ function boltShape() {
 let shared = null; // geometry and materials, built once
 
 export function createItemView(scene, race) {
-  // Supply pods: a glowing bolt in a six-sided glass capsule with gold caps.
+  // Supply pods: a solid six-sided capsule with gold caps and a glowing bolt
+  // emblem that pokes through both flat faces (front and back).
   const count = Math.max(1, race.boxes.length);
   shared ??= { parts: [
-    [new THREE.ExtrudeGeometry(boltShape(), { depth: 0.16, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 2 }).translate(0, 0, -0.08), std('#ffb300', 0.3, 0.2, { emissive: '#ff8a00', emissiveIntensity: 0.8 })],
-    [new THREE.CylinderGeometry(0.85, 0.85, 1.5, 6, 1, true), std('#7fe3ff', 0.08, 0.1, { transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false })],
-    [new THREE.CylinderGeometry(0.62, 0.92, 0.26, 6).translate(0, 0.86, 0), std('#ffc83d', 0.3, 0.5)],
-    [new THREE.CylinderGeometry(0.92, 0.62, 0.26, 6).translate(0, -0.86, 0), std('#ffc83d', 0.3, 0.5)],
+    [new THREE.ExtrudeGeometry(boltShape(), { depth: 1.5, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 2 }).translate(0, 0, -0.75), std('#ffb300', 0.3, 0.2, { emissive: '#ff8a00', emissiveIntensity: 0.9 })],
+    // Rotated 30° so a flat face (apothem ~0.74) points along ±z, where the bolt emerges.
+    [new THREE.CylinderGeometry(0.85, 0.85, 1.5, 6, 1, true).rotateY(Math.PI / 6), std('#1fb8ff', 0.35, 0.15, { emissive: '#0a5a8a', emissiveIntensity: 0.6 })],
+    [new THREE.CylinderGeometry(0.62, 0.92, 0.26, 6).rotateY(Math.PI / 6).translate(0, 0.86, 0), std('#ffc83d', 0.3, 0.5)],
+    [new THREE.CylinderGeometry(0.92, 0.62, 0.26, 6).rotateY(Math.PI / 6).translate(0, -0.86, 0), std('#ffc83d', 0.3, 0.5)],
   ], builders: { rocket: buildRocket(), mine: buildMine(), oil: buildOil() }, sphere: new THREE.SphereGeometry(1, 24, 16), ring: new THREE.TorusGeometry(1, 0.05, 8, 64).rotateX(Math.PI / 2), mesh: new THREE.IcosahedronGeometry(1.01, 2) };
   const pods = shared.parts.map(([geometry, material], i) => {
     const mesh = new THREE.InstancedMesh(geometry, material, count);
